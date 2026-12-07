@@ -5,6 +5,7 @@ signal status_toast(message: String)
 
 const AryaveerScript = preload("res://scripts/player/AryaveerController.gd")
 const NpcScript = preload("res://scripts/npc/NpcController.gd")
+const PbrLib = preload("res://scripts/materials/ProceduralPbrLibrary.gd")
 
 var player: CharacterBody3D
 var _scroll_node: Node3D
@@ -14,6 +15,10 @@ var _mat_wood: StandardMaterial3D
 var _mat_plaster: StandardMaterial3D
 var _mat_roof: StandardMaterial3D
 var _mat_leaf: StandardMaterial3D
+var _mat_crystal_glass: ShaderMaterial
+var _mat_ground: ShaderMaterial
+var _mat_road: ShaderMaterial
+var _mat_water: ShaderMaterial
 
 func _ready() -> void:
 	_init_materials()
@@ -27,12 +32,16 @@ func _ready() -> void:
 	AudioManager.start_village_ambience()
 
 func _init_materials() -> void:
-	_mat_stone = _mat(Color(0.45, 0.41, 0.35), 0.05, 0.9)
-	_mat_gold = _mat(Color(0.88, 0.70, 0.28), 0.7, 0.3)
-	_mat_wood = _mat(Color(0.36, 0.22, 0.13), 0.0, 0.85)
-	_mat_plaster = _mat(Color(0.84, 0.76, 0.62), 0.0, 0.9)
-	_mat_roof = _mat(Color(0.58, 0.24, 0.16), 0.0, 0.8)
-	_mat_leaf = _mat(Color(0.16, 0.42, 0.21), 0.0, 0.85)
+	_mat_stone = _mat(Color(0.49, 0.44, 0.37), 0.05, 0.88)
+	_mat_gold = _mat(Color(0.90, 0.72, 0.30), 0.75, 0.25)
+	_mat_wood = _mat(Color(0.38, 0.23, 0.14), 0.0, 0.84)
+	_mat_plaster = _mat(Color(0.86, 0.78, 0.64), 0.0, 0.88)
+	_mat_roof = _mat(Color(0.62, 0.26, 0.17), 0.0, 0.78)
+	_mat_leaf = _mat(Color(0.18, 0.45, 0.22), 0.0, 0.82)
+	_mat_crystal_glass = PbrLib.create_crystal_glass_material()
+	_mat_ground = PbrLib.create_ancient_ground_material()
+	_mat_road = PbrLib.create_sandstone_road_material()
+	_mat_water = PbrLib.create_sacred_water_material()
 
 func _build_environment() -> void:
 	var env_node := WorldEnvironment.new()
@@ -71,17 +80,19 @@ func _build_environment() -> void:
 	add_child(fill)
 
 func _build_terrain_and_roads() -> void:
-	# 150m x 150m Village Ground
+	# 150m x 150m Multi-Biome Ancient Village Ground ("Jameen")
 	var ground := StaticBody3D.new()
 	ground.collision_layer = 1
 	add_child(ground)
 
 	var g_mesh := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(150.0, 1.0, 150.0)
-	g_mesh.mesh = box
-	g_mesh.material_override = _mat(Color(0.22, 0.34, 0.18), 0.0, 0.95)
-	g_mesh.position = Vector3(0.0, -0.5, 0.0)
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(150.0, 150.0)
+	plane.subdivide_width = 24
+	plane.subdivide_depth = 24
+	g_mesh.mesh = plane
+	g_mesh.material_override = _mat_ground
+	g_mesh.position = Vector3(0.0, 0.0, 0.0)
 	ground.add_child(g_mesh)
 
 	var g_col := CollisionShape3D.new()
@@ -100,22 +111,155 @@ func _build_terrain_and_roads() -> void:
 	]:
 		_add_static_box(wall_def[0], wall_def[1], _mat_stone)
 
-	# 5 Stone Road segments + Central Square Plaza
-	var mat_road := _mat(Color(0.52, 0.47, 0.39), 0.0, 0.92)
+	# Carved Sandstone Roads & Stepped Central Mandapa Plaza
 	for road_def in [
-		[Vector3(0, 0.03, 0), Vector3(16, 0.06, 16)],
-		[Vector3(0, 0.03, 33), Vector3(5.5, 0.06, 52)],
-		[Vector3(0, 0.03, -36), Vector3(5.5, 0.06, 58)],
-		[Vector3(-22, 0.03, -6), Vector3(32, 0.06, 4.5)],
-		[Vector3(24, 0.03, -6), Vector3(36, 0.06, 4.5)]
+		[Vector3(0, 0.04, 0), Vector3(17, 0.08, 17)],
+		[Vector3(0, 0.03, 33), Vector3(5.8, 0.06, 52)],
+		[Vector3(0, 0.03, -36), Vector3(5.8, 0.06, 58)],
+		[Vector3(-22, 0.03, -6), Vector3(32, 0.06, 4.8)],
+		[Vector3(24, 0.03, -6), Vector3(36, 0.06, 4.8)]
 	]:
 		var road := MeshInstance3D.new()
 		var rm := BoxMesh.new()
 		rm.size = road_def[1]
 		road.mesh = rm
-		road.material_override = mat_road
+		road.material_override = _mat_road
 		road.position = road_def[0]
 		add_child(road)
+
+	# Raised golden sandstone curb borders along main avenue
+	for side in [-3.1, 3.1]:
+		var curb_s := MeshInstance3D.new()
+		var cm := BoxMesh.new()
+		cm.size = Vector3(0.35, 0.14, 52.0)
+		curb_s.mesh = cm
+		curb_s.material_override = _mat_gold
+		curb_s.position = Vector3(side, 0.07, 33.0)
+		add_child(curb_s)
+
+		var curb_n := MeshInstance3D.new()
+		var cm2 := BoxMesh.new()
+		cm2.size = Vector3(0.35, 0.14, 58.0)
+		curb_n.mesh = cm2
+		curb_n.material_override = _mat_gold
+		curb_n.position = Vector3(side, 0.07, -36.0)
+		add_child(curb_n)
+
+	# Central Village Square Crystal Relic Pedestal (Showcases PBR Crystal Glass IOR 1.52)
+	_add_static_box(Vector3(0, 0.45, 0), Vector3(2.4, 0.9, 2.4), _mat_stone)
+	_add_static_box(Vector3(0, 0.98, 0), Vector3(1.8, 0.18, 1.8), _mat_gold)
+	var orb_core := MeshInstance3D.new()
+	var oc_m := SphereMesh.new()
+	oc_m.radius = 0.28
+	oc_m.height = 0.56
+	orb_core.mesh = oc_m
+	var orb_glow := _mat(Color(0.35, 0.52, 1.0), 0.1, 0.2)
+	orb_glow.emission_enabled = true
+	orb_glow.emission = Color(0.38, 0.55, 1.0)
+	orb_glow.emission_energy_multiplier = 2.2
+	orb_core.material_override = orb_glow
+	orb_core.position = Vector3(0, 1.55, 0)
+	add_child(orb_core)
+
+	var crystal_dome := MeshInstance3D.new()
+	var cd_m := SphereMesh.new()
+	cd_m.radius = 0.62
+	cd_m.height = 1.24
+	crystal_dome.mesh = cd_m
+	crystal_dome.material_override = _mat_crystal_glass
+	crystal_dome.position = Vector3(0, 1.55, 0)
+	add_child(crystal_dome)
+
+	# Sacred Temple Water Pond (Kund) beside the Ancient Temple
+	_add_static_box(Vector3(-17, 0.12, -43), Vector3(12.8, 0.24, 10.8), _mat_stone)
+	var pond := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(11.4, 9.4)
+	pm.subdivide_width = 12
+	pm.subdivide_depth = 12
+	pond.mesh = pm
+	pond.material_override = _mat_water
+	pond.position = Vector3(-17, 0.26, -43)
+	add_child(pond)
+
+	_scatter_ground_details()
+
+func _scatter_ground_details() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 108
+
+	# 1) 260 Grass Tufts (1 GPU MultiMesh draw call)
+	var grass_mm := MultiMeshInstance3D.new()
+	var mm_g := MultiMesh.new()
+	mm_g.transform_format = MultiMesh.TRANSFORM_3D
+	mm_g.instance_count = 260
+	var g_blade := BoxMesh.new()
+	g_blade.size = Vector3(0.28, 0.42, 0.28)
+	mm_g.mesh = g_blade
+	grass_mm.multimesh = mm_g
+	grass_mm.material_override = _mat(Color(0.24, 0.52, 0.21), 0.0, 0.85)
+	var g_idx := 0
+	var tries := 0
+	while g_idx < 260 and tries < 900:
+		tries += 1
+		var x := rng.randf_range(-66.0, 66.0)
+		var z := rng.randf_range(-66.0, 66.0)
+		if abs(x) < 4.5 or (abs(z + 6.0) < 4.0 and abs(x) < 42.0):
+			continue
+		var s := rng.randf_range(0.7, 1.45)
+		var xf := Transform3D(Basis().rotated(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(s, s, s)), Vector3(x, 0.18 * s, z))
+		mm_g.set_instance_transform(g_idx, xf)
+		g_idx += 1
+	mm_g.visible_instance_count = g_idx
+	add_child(grass_mm)
+
+	# 2) 85 Aconitum Napellus & Sacred Wildflowers (1 GPU MultiMesh draw call)
+	var flower_mm := MultiMeshInstance3D.new()
+	var mm_f := MultiMesh.new()
+	mm_f.transform_format = MultiMesh.TRANSFORM_3D
+	mm_f.instance_count = 85
+	var f_mesh := SphereMesh.new()
+	f_mesh.radius = 0.18
+	f_mesh.height = 0.36
+	mm_f.mesh = f_mesh
+	flower_mm.multimesh = mm_f
+	var f_mat := _mat(Color(0.42, 0.48, 0.96), 0.0, 0.45)
+	f_mat.emission_enabled = true
+	f_mat.emission = Color(0.26, 0.34, 0.88)
+	f_mat.emission_energy_multiplier = 0.65
+	flower_mm.material_override = f_mat
+	var f_idx := 0
+	tries = 0
+	while f_idx < 85 and tries < 500:
+		tries += 1
+		var fx := rng.randf_range(-60.0, 60.0)
+		var fz := rng.randf_range(-60.0, 60.0)
+		if abs(fx) < 3.8:
+			continue
+		var fs := rng.randf_range(0.75, 1.35)
+		mm_f.set_instance_transform(f_idx, Transform3D(Basis().scaled(Vector3(fs, fs * 1.3, fs)), Vector3(fx, 0.22, fz)))
+		f_idx += 1
+	mm_f.visible_instance_count = f_idx
+	add_child(flower_mm)
+
+	# 3) 75 Natural River Pebbles along pathways (1 GPU MultiMesh draw call)
+	var peb_mm := MultiMeshInstance3D.new()
+	var mm_p := MultiMesh.new()
+	mm_p.transform_format = MultiMesh.TRANSFORM_3D
+	mm_p.instance_count = 75
+	var p_mesh := SphereMesh.new()
+	p_mesh.radius = 0.22
+	p_mesh.height = 0.14
+	mm_p.mesh = p_mesh
+	peb_mm.multimesh = mm_p
+	peb_mm.material_override = _mat(Color(0.56, 0.51, 0.44), 0.0, 0.88)
+	for i in range(75):
+		var side_sign := -1.0 if (i % 2 == 0) else 1.0
+		var px := side_sign * rng.randf_range(3.3, 4.6)
+		var pz := rng.randf_range(-62.0, 56.0)
+		var ps := rng.randf_range(0.6, 1.5)
+		mm_p.set_instance_transform(i, Transform3D(Basis().rotated(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(ps, ps * 0.6, ps)), Vector3(px, 0.05, pz)))
+	add_child(peb_mm)
 
 func _build_landmarks_and_houses() -> void:
 	# 1. Main Village Gate (0, 0, 58)
@@ -287,12 +431,21 @@ func _build_trees_rocks_lamps() -> void:
 
 		var flame := MeshInstance3D.new()
 		var fs := SphereMesh.new()
-		fs.radius = 0.22
-		fs.height = 0.44
+		fs.radius = 0.16
+		fs.height = 0.32
 		flame.mesh = fs
 		flame.material_override = mat_glow
 		flame.position = Vector3(0, 2.75, 0)
 		post.add_child(flame)
+
+		# Crystal Glass Lantern Housing (IOR 1.52)
+		var lantern_glass := MeshInstance3D.new()
+		var lg_m := BoxMesh.new()
+		lg_m.size = Vector3(0.46, 0.52, 0.46)
+		lantern_glass.mesh = lg_m
+		lantern_glass.material_override = _mat_crystal_glass
+		lantern_glass.position = Vector3(0, 2.75, 0)
+		post.add_child(lantern_glass)
 
 func _build_mission_triggers() -> void:
 	# Task 1: Explore Village Square trigger
@@ -327,13 +480,23 @@ func _build_mission_triggers() -> void:
 
 		var scroll_mesh := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
-		cm.top_radius = 0.22
-		cm.bottom_radius = 0.22
-		cm.height = 0.9
+		cm.top_radius = 0.20
+		cm.bottom_radius = 0.20
+		cm.height = 0.85
 		scroll_mesh.mesh = cm
 		scroll_mesh.rotation_degrees = Vector3(0, 0, 75)
 		scroll_mesh.material_override = scroll_mat
 		_scroll_node.add_child(scroll_mesh)
+
+		# Protective Ultra-Realistic PBR Crystal Glass Case around Knowledge Scroll
+		var scroll_case := MeshInstance3D.new()
+		var sc_m := SphereMesh.new()
+		sc_m.radius = 0.62
+		sc_m.height = 1.24
+		scroll_case.mesh = sc_m
+		scroll_case.material_override = _mat_crystal_glass
+		_scroll_node.add_child(scroll_case)
+
 		_add_world_label(Vector3(24, 2.7, -18), "Knowledge Scroll #01")
 
 func _build_npcs() -> void:

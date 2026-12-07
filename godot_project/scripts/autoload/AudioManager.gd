@@ -6,6 +6,7 @@ var _ambient_player: AudioStreamPlayer
 var _tones: Dictionary = {}
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	for i in range(4):
 		var p := AudioStreamPlayer.new()
 		add_child(p)
@@ -121,7 +122,7 @@ func _synth_noise_step(duration: float, amp: float) -> AudioStreamWAV:
 	return wav
 
 func _synth_wind_loop(duration: float, amp: float) -> AudioStreamWAV:
-	var rate := 11025
+	var rate := 22050
 	var count := int(rate * duration)
 	var data := PackedByteArray()
 	data.resize(count * 2)

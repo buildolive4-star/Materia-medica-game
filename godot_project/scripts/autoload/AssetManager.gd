@@ -4,7 +4,20 @@ const LOCAL_MANIFEST_PATH := "res://manifest/zone_01_manifest.json"
 const CACHE_DIR := "user://assets_cache"
 const CACHE_INDEX_PATH := "user://assets_cache/index.json"
 const MAX_CONCURRENT_DOWNLOADS := 4
-const MAX_MOBILE_TEX_DIM := 384
+const MAX_MOBILE_TEX_DIM := 256
+const MAX_HERO_TEX_DIM := 384
+
+const STATIC_FLATTEN_IDS := [
+	"building_house_abandoned",
+	"building_house_adobe",
+	"building_house_minka",
+	"building_house_modern",
+	"building_house_old",
+	"prop_road_stone",
+	"prop_rock_wall",
+	"prop_medieval_cart",
+	"prop_tree_willow"
+]
 
 signal manifest_ready(asset_count: int)
 signal download_progress(ready_count: int, total_remote: int, asset_id: String)
@@ -15,6 +28,8 @@ var _manifest: Dictionary = {}
 var _cache_index: Dictionary = {}
 var _parsed_templates: Dictionary = {}
 var _template_sizes: Dictionary = {}
+var _template_stats: Dictionary = {}
+var _failed_assets: Array[String] = []
 var _pending_queue: Array = []
 var _active_downloads: int = 0
 var _remote_total: int = 0
@@ -59,6 +74,19 @@ func get_asset_entries() -> Array:
 	var raw = _manifest.get("assets", [])
 	return raw if typeof(raw) == TYPE_ARRAY else []
 
+func get_failed_assets() -> Array[String]:
+	return _failed_assets
+
+func get_template_debug_summary(asset_id: String) -> String:
+	return str(_template_stats.get(asset_id, ""))
+
+func release_template_cache() -> void:
+	for k in _parsed_templates.keys():
+		var tpl = _parsed_templates[k]
+		if tpl is Node and is_instance_valid(tpl):
+			(tpl as Node).queue_free()
+	_parsed_templates.clear()
+
 func _get_manifest_entry(asset_id: String) -> Dictionary:
 	for item in get_asset_entries():
 		if typeof(item) == TYPE_DICTIONARY and str(item.get("id", "")) == asset_id:
@@ -77,13 +105,13 @@ func _is_valid_glb_file(path: String) -> bool:
 		return false
 	var hdr := f.get_buffer(4)
 	f.close()
-	# GLB magic bytes: "glTF" (0x67, 0x6C, 0x54, 0x46)
 	return hdr.size() == 4 and hdr[0] == 0x67 and hdr[1] == 0x6C and hdr[2] == 0x54 and hdr[3] == 0x46
 
 func sync_cloudinary_assets() -> void:
 	_sync_session_id += 1
 	var my_session := _sync_session_id
 	_pending_queue.clear()
+	_failed_assets.clear()
 	_active_downloads = 0
 	_remote_total = 0
 	_remote_ready = 0
@@ -149,6 +177,7 @@ func _start_next_download(session_id: int) -> void:
 		else:
 			if FileAccess.file_exists(local_path):
 				DirAccess.remove_absolute(local_path)
+			_failed_assets.append("%s (http=%d/%d)" % [asset_id, result, code])
 			push_warning("AssetManager: Failed download %s (res=%d, code=%d)" % [asset_id, result, code])
 		download_progress.emit(_remote_ready, _remote_total, asset_id)
 		_start_next_download(session_id)
@@ -157,10 +186,10 @@ func _start_next_download(session_id: int) -> void:
 	if err != OK:
 		req.queue_free()
 		_active_downloads = maxi(0, _active_downloads - 1)
+		_failed_assets.append("%s (err=%d)" % [asset_id, err])
 		download_progress.emit(_remote_ready, _remote_total, asset_id)
 		_start_next_download(session_id)
 
-## Returns cached GLB IDs that haven't been parsed into in-memory templates yet
 func get_cached_pending_parse_ids() -> Array[String]:
 	var ids: Array[String] = []
 	for item in get_asset_entries():
@@ -176,7 +205,6 @@ func get_cached_pending_parse_ids() -> Array[String]:
 				ids.append(asset_id)
 	return ids
 
-## Parses a single GLB cleanly into the template cache (called 1-per-frame on loading screen)
 func prepare_template(asset_id: String, target_width_m: float = 0.0) -> bool:
 	if _parsed_templates.has(asset_id) and is_instance_valid(_parsed_templates[asset_id]):
 		return true
@@ -191,10 +219,12 @@ func prepare_template(asset_id: String, target_width_m: float = 0.0) -> bool:
 	var state := GLTFState.new()
 	var err := gltf.append_from_file(local_path, state)
 	if err != OK:
+		_failed_assets.append("%s (gltf_err=%d)" % [asset_id, err])
 		push_warning("AssetManager: GLTF parse error for %s" % asset_id)
 		return false
 	var scene := gltf.generate_scene(state) as Node3D
 	if scene == null:
+		_failed_assets.append("%s (null_scene)" % asset_id)
 		return false
 
 	var entry := _get_manifest_entry(asset_id)
@@ -204,7 +234,6 @@ func prepare_template(asset_id: String, target_width_m: float = 0.0) -> bool:
 	_parsed_templates[asset_id] = wrapper
 	return true
 
-## Returns lightweight duplicate from parsed in-memory template for zero-lag reuse
 func instantiate_cached_glb(asset_id: String, target_width_m: float = 0.0) -> Node3D:
 	if _parsed_templates.has(asset_id):
 		var cached: Node3D = _parsed_templates[asset_id]
@@ -226,26 +255,37 @@ func _normalize_and_optimize_template(scene: Node3D, desired_width: float, desir
 
 	var meshes: Array[MeshInstance3D] = []
 	_collect_meshes(scene, meshes)
+	var orig_mesh_count := meshes.size()
 
 	var combined_aabb := AABB()
 	var has_bounds := false
-	var skip_shadows := asset_id in ["prop_road_stone", "prop_rock_wall", "prop_yard_grass", "prop_tree_aspen", "prop_tree_willow", "prop_tree_pink_wind"]
+	var skip_shadows := asset_id in [
+		"prop_road_stone", "prop_rock_wall", "prop_yard_grass",
+		"prop_tree_aspen", "prop_tree_willow", "prop_tree_pink_wind"
+	]
 	var resized_tex_ids: Dictionary = {}
+	var max_tex_dim := MAX_HERO_TEX_DIM if asset_id == "aryaveer_hero" else MAX_MOBILE_TEX_DIM
+	var resized_count := 0
 
 	for mi in meshes:
 		if mi.mesh == null:
 			continue
-		_optimize_mesh_textures(mi, resized_tex_ids)
-		var aabb_local := mi.mesh.get_aabb()
-		if skip_shadows or aabb_local.size.length() < 1.2:
+		resized_count += _optimize_mesh_textures(mi, resized_tex_ids, max_tex_dim)
+		if skip_shadows or mi.mesh.get_aabb().size.length() < 1.2:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var world_xf := _relative_transform(mi, wrapper)
-		var transformed := _transform_aabb(aabb_local, world_xf)
+		var transformed := _transform_aabb(mi.mesh.get_aabb(), world_xf)
 		if not has_bounds:
 			combined_aabb = transformed
 			has_bounds = true
 		else:
 			combined_aabb = combined_aabb.merge(transformed)
+
+	var final_nodes := orig_mesh_count
+	if asset_id == "prop_tree_pink_wind":
+		final_nodes = _strip_heavy_skeleton(scene, meshes)
+	elif STATIC_FLATTEN_IDS.has(asset_id) and meshes.size() > 1:
+		final_nodes = _flatten_static_meshes(scene, meshes, skip_shadows)
 
 	if has_bounds:
 		var scale_factor := 1.0
@@ -263,11 +303,92 @@ func _normalize_and_optimize_template(scene: Node3D, desired_width: float, desir
 		scene.position = Vector3(-center_x, -scaled_min_y, -center_z)
 		_template_sizes[asset_id] = combined_aabb.size * scale_factor
 
+	_template_stats[asset_id] = "%d->%d meshes, %d tex<=%d" % [orig_mesh_count, final_nodes, resized_count, max_tex_dim]
 	return wrapper
 
-func _optimize_mesh_textures(mi: MeshInstance3D, seen: Dictionary) -> void:
+func _strip_heavy_skeleton(scene: Node3D, meshes: Array[MeshInstance3D]) -> int:
+	# Strips 261-bone Skeleton3D & AnimationPlayers from Pink Wind Tree so Android GLES3 doesn't choke
+	var kept: Array[MeshInstance3D] = []
+	for mi in meshes:
+		if mi.mesh == null:
+			continue
+		var xf := _relative_transform(mi, scene)
+		var baked_mi := MeshInstance3D.new()
+		baked_mi.mesh = mi.mesh
+		for s_idx in range(mi.mesh.get_surface_count()):
+			var ov := mi.get_surface_override_material(s_idx)
+			if ov != null:
+				baked_mi.set_surface_override_material(s_idx, ov)
+		baked_mi.transform = xf
+		baked_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		baked_mi.skeleton = NodePath()
+		baked_mi.skin = null
+		kept.append(baked_mi)
+
+	if kept.is_empty():
+		return meshes.size()
+
+	for child in scene.get_children():
+		scene.remove_child(child)
+		child.queue_free()
+	for k in kept:
+		scene.add_child(k)
+	return kept.size()
+
+func _flatten_static_meshes(scene: Node3D, meshes: Array[MeshInstance3D], skip_shadows: bool) -> int:
+	# Merges multi-hundred-node static GLBs (e.g. Willow 661 meshes, Abandoned House 644 meshes)
+	# grouped by (material_id, surface_format) into a single ultra-fast ArrayMesh
+	var groups: Dictionary = {}
+	var extras: Array[MeshInstance3D] = []
+
+	for mi in meshes:
+		if mi.mesh == null:
+			continue
+		var xf := _relative_transform(mi, scene)
+		for s_idx in range(mi.mesh.get_surface_count()):
+			if mi.mesh.surface_get_primitive_type(s_idx) != Mesh.PRIMITIVE_TRIANGLES:
+				continue
+			var mat := mi.get_active_material(s_idx)
+			var fmt := mi.mesh.surface_get_format(s_idx)
+			var mat_id := mat.get_instance_id() if mat != null else 0
+			var key := "%d_%d" % [mat_id, fmt]
+			if not groups.has(key):
+				var st := SurfaceTool.new()
+				st.begin(Mesh.PRIMITIVE_TRIANGLES)
+				if mat != null:
+					st.set_material(mat)
+				groups[key] = st
+			(groups[key] as SurfaceTool).append_from(mi.mesh, s_idx, xf)
+
+	if groups.is_empty():
+		return meshes.size()
+
+	var merged_mesh := ArrayMesh.new()
+	for key in groups.keys():
+		var st: SurfaceTool = groups[key]
+		st.commit(merged_mesh)
+
+	if merged_mesh.get_surface_count() == 0:
+		return meshes.size()
+
+	var merged_mi := MeshInstance3D.new()
+	merged_mi.name = "BakedStaticMesh"
+	merged_mi.mesh = merged_mesh
+	if skip_shadows:
+		merged_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	for child in scene.get_children():
+		scene.remove_child(child)
+		child.queue_free()
+	scene.add_child(merged_mi)
+	for ex in extras:
+		scene.add_child(ex)
+	return 1
+
+func _optimize_mesh_textures(mi: MeshInstance3D, seen: Dictionary, max_dim: int) -> int:
 	if mi.mesh == null:
-		return
+		return 0
+	var count := 0
 	for s_idx in range(mi.mesh.get_surface_count()):
 		var mat := mi.get_active_material(s_idx)
 		if not (mat is BaseMaterial3D):
@@ -277,27 +398,38 @@ func _optimize_mesh_textures(mi: MeshInstance3D, seen: Dictionary) -> void:
 			BaseMaterial3D.TEXTURE_ALBEDO,
 			BaseMaterial3D.TEXTURE_NORMAL,
 			BaseMaterial3D.TEXTURE_ROUGHNESS,
-			BaseMaterial3D.TEXTURE_METALLIC
+			BaseMaterial3D.TEXTURE_METALLIC,
+			BaseMaterial3D.TEXTURE_ORM,
+			BaseMaterial3D.TEXTURE_AMBIENT_OCCLUSION,
+			BaseMaterial3D.TEXTURE_EMISSION
 		]:
 			var tex := bm.get_texture(tex_prop)
-			if not (tex is ImageTexture):
+			if not (tex is Texture2D):
 				continue
-			var itex := tex as ImageTexture
-			var rid_key := itex.get_instance_id()
+			var rid_key := tex.get_instance_id()
 			if seen.has(rid_key):
 				continue
 			seen[rid_key] = true
-			var img := itex.get_image()
-			if img == null or img.is_empty() or img.is_compressed():
+			var img := (tex as Texture2D).get_image()
+			if img == null or img.is_empty():
 				continue
+			if img.is_compressed():
+				img.decompress()
 			var w := img.get_width()
 			var h := img.get_height()
-			if w > MAX_MOBILE_TEX_DIM or h > MAX_MOBILE_TEX_DIM:
-				var scale_down := float(MAX_MOBILE_TEX_DIM) / float(maxi(w, h))
-				var nw := maxi(64, int(round(float(w) * scale_down)))
-				var nh := maxi(64, int(round(float(h) * scale_down)))
+			if w > max_dim or h > max_dim:
+				var scale_down := float(max_dim) / float(maxi(w, h))
+				var nw := maxi(32, int(round(float(w) * scale_down)))
+				var nh := maxi(32, int(round(float(h) * scale_down)))
 				img.resize(nw, nh, Image.INTERPOLATE_BILINEAR)
-				itex.update(img)
+				img.generate_mipmaps()
+				if tex is ImageTexture:
+					# CRITICAL: set_image() changes ImageTexture size in Godot 4 (update() ignores different sizes!)
+					(tex as ImageTexture).set_image(img)
+				else:
+					bm.set_texture(tex_prop, ImageTexture.create_from_image(img))
+				count += 1
+	return count
 
 func play_embedded_animations(root_node: Node, speed_scale: float = 1.0) -> Array[AnimationPlayer]:
 	var players: Array[AnimationPlayer] = []

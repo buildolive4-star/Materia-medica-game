@@ -36,20 +36,24 @@ func _build_world_async() -> void:
 	if not is_inside_tree():
 		return
 
-	build_progress.emit("Placing Village Houses & Temple...", 0.91)
-	_build_landmarks_and_houses()
-	await get_tree().process_frame
+	build_progress.emit("Building Rock Boundary Walls...", 0.90)
+	await _build_rock_boundary_walls()
 	if not is_inside_tree():
 		return
 
-	build_progress.emit("Planting Trees & Animated Fields...", 0.94)
-	_build_trees_rocks_lamps()
+	build_progress.emit("Placing Village Houses & Temple...", 0.92)
+	await _build_landmarks_and_houses()
+	if not is_inside_tree():
+		return
+
+	build_progress.emit("Planting Trees & Animated Fields...", 0.95)
+	await _build_trees_rocks_lamps()
 	_build_animated_yard_grass()
 	await get_tree().process_frame
 	if not is_inside_tree():
 		return
 
-	build_progress.emit("Placing NPCs & Village Quests...", 0.96)
+	build_progress.emit("Placing NPCs & Village Quests...", 0.97)
 	_build_mission_triggers()
 	_build_npcs()
 	await get_tree().process_frame
@@ -62,8 +66,12 @@ func _build_world_async() -> void:
 	if not is_inside_tree():
 		return
 
-	build_progress.emit("Preparing Cow Cart & Ambience...", 0.99)
-	_build_carts_and_cows()
+	await _build_carts_and_cows()
+	if not is_inside_tree():
+		return
+
+	build_progress.emit("Optimizing Memory & Village Ambience...", 0.995)
+	AssetManager.release_template_cache()
 	AudioManager.start_village_ambience()
 	LODManager.force_update_now()
 	await get_tree().process_frame
@@ -143,9 +151,6 @@ func _build_terrain_and_roads() -> void:
 	g_col.shape = g_shape
 	g_col.position = Vector3(0.0, -0.5, 0.0)
 	ground.add_child(g_col)
-
-	# Fragmented Rock Boundary Wall around all 4 sides of the 150m x 150m Village
-	_build_rock_boundary_walls()
 
 	# Carved Sandstone Roads & Stepped Central Mandapa Plaza
 	for road_def in [
@@ -330,10 +335,15 @@ func _build_landmarks_and_houses() -> void:
 		{"pos": Vector3(-34, 0, -48), "rot_y": 90.0, "w": 11.2, "title": "Ancient Ruins Cottage", "id": "building_house_abandoned"},
 		{"pos": Vector3(24, 0, -48), "rot_y": -90.0, "w": 12.0, "title": "Temple Keeper Minka", "id": "building_house_minka"}
 	]
-	for h in house_defs:
+	for idx in range(house_defs.size()):
+		var h: Dictionary = house_defs[idx]
 		_build_structure(h["pos"], Vector3(h["w"], 5.6, h["w"] * 0.9), h["title"], h["id"], _mat_roof.albedo_color, h["rot_y"])
+		if idx % 4 == 3:
+			await get_tree().process_frame
+			if not is_inside_tree():
+				return
 
-	# 8. Roadside Carved Symbol Stones (lining both sides of village roads)
+	# 8. Roadside Carved Symbol Stones (lining main village avenues)
 	_build_roadside_stones()
 
 	# 9. Eight Stone Pillars around Village Square & Temple approach
@@ -347,22 +357,16 @@ func _build_landmarks_and_houses() -> void:
 func _build_roadside_stones() -> void:
 	var stone_placements := [
 		# Along South Avenue
-		{"pos": Vector3(-4.4, 0, 48), "rot_y": 90.0},
-		{"pos": Vector3(4.4, 0, 48), "rot_y": -90.0},
-		{"pos": Vector3(-4.4, 0, 34), "rot_y": 90.0},
-		{"pos": Vector3(4.4, 0, 34), "rot_y": -90.0},
-		{"pos": Vector3(-4.4, 0, 14), "rot_y": 90.0},
-		{"pos": Vector3(4.4, 0, 14), "rot_y": -90.0},
+		{"pos": Vector3(-4.4, 0, 44), "rot_y": 90.0},
+		{"pos": Vector3(4.4, 0, 44), "rot_y": -90.0},
+		{"pos": Vector3(-4.4, 0, 18), "rot_y": 90.0},
+		{"pos": Vector3(4.4, 0, 18), "rot_y": -90.0},
 		# Along North Temple Avenue
-		{"pos": Vector3(-4.4, 0, -14), "rot_y": 90.0},
-		{"pos": Vector3(4.4, 0, -14), "rot_y": -90.0},
-		{"pos": Vector3(-4.4, 0, -32), "rot_y": 90.0},
-		{"pos": Vector3(4.4, 0, -32), "rot_y": -90.0},
+		{"pos": Vector3(-4.4, 0, -16), "rot_y": 90.0},
+		{"pos": Vector3(4.4, 0, -16), "rot_y": -90.0},
 		# Along West & East Crossroads
 		{"pos": Vector3(-16, 0, -2.6), "rot_y": 180.0},
-		{"pos": Vector3(-16, 0, -9.4), "rot_y": 0.0},
-		{"pos": Vector3(16, 0, -2.6), "rot_y": 180.0},
-		{"pos": Vector3(16, 0, -9.4), "rot_y": 0.0}
+		{"pos": Vector3(16, 0, -2.6), "rot_y": 180.0}
 	]
 
 	for s in stone_placements:
@@ -370,7 +374,7 @@ func _build_roadside_stones() -> void:
 		holder.position = s["pos"]
 		holder.rotation_degrees.y = s["rot_y"]
 		add_child(holder)
-		LODManager.register_lod_node(holder, 85.0)
+		LODManager.register_lod_node(holder, 60.0)
 
 		var custom := AssetManager.instantiate_cached_glb("prop_road_stone", 1.35)
 		if custom != null:
@@ -488,7 +492,7 @@ func _build_structure(pos: Vector3, size: Vector3, title: String, asset_id: Stri
 	_add_world_label(pos + Vector3(0, label_height, 0), title)
 
 func _build_trees_rocks_lamps() -> void:
-	# 16 Scenic Village Trees using Aspen, Willow, and Animated Pink Wind GLBs
+	# 14 Scenic Village Trees using Aspen, Willow, and Pink Wind GLBs
 	var tree_placements := [
 		{"pos": Vector3(-9.5, 0, 48), "id": "prop_tree_pink_wind", "rot": 15.0, "scale": 1.05},
 		{"pos": Vector3(9.5, 0, 48), "id": "prop_tree_aspen", "rot": 40.0, "scale": 1.0},
@@ -501,25 +505,26 @@ func _build_trees_rocks_lamps() -> void:
 		{"pos": Vector3(-10.5, 0, -28), "id": "prop_tree_willow", "rot": 25.0, "scale": 1.0},
 		{"pos": Vector3(10.5, 0, -28), "id": "prop_tree_pink_wind", "rot": -110.0, "scale": 1.02},
 		{"pos": Vector3(-28, 0, -33), "id": "prop_tree_willow", "rot": 60.0, "scale": 1.08},
-		{"pos": Vector3(-16, 0, -55), "id": "prop_tree_pink_wind", "rot": 145.0, "scale": 1.05},
 		{"pos": Vector3(13, 0, -57), "id": "prop_tree_aspen", "rot": -40.0, "scale": 1.05},
 		{"pos": Vector3(-42, 0, 36), "id": "prop_tree_aspen", "rot": 20.0, "scale": 1.05},
-		{"pos": Vector3(44, 0, 40), "id": "prop_tree_willow", "rot": 35.0, "scale": 1.05},
-		{"pos": Vector3(46, 0, -34), "id": "prop_tree_aspen", "rot": 160.0, "scale": 1.1}
+		{"pos": Vector3(44, 0, 40), "id": "prop_tree_willow", "rot": 35.0, "scale": 1.05}
 	]
 	for idx in range(tree_placements.size()):
 		var td: Dictionary = tree_placements[idx]
-		var tree := Node3D.new()
+		var tree := _TreeWindSway.new()
+		tree.phase = float(idx) * 0.9
 		tree.position = td["pos"]
 		tree.rotation_degrees.y = td["rot"]
 		tree.scale = Vector3.ONE * float(td["scale"])
 		add_child(tree)
-		LODManager.register_lod_node(tree, 68.0, true)
+		LODManager.register_lod_node(tree, 64.0, true)
 
-		var glb_tree := AssetManager.instantiate_cached_glb(str(td["id"]))
+		var tid := str(td["id"])
+		var glb_tree := AssetManager.instantiate_cached_glb(tid)
 		if glb_tree != null:
 			tree.add_child(glb_tree)
-			AssetManager.play_embedded_animations(glb_tree, 0.85 + 0.1 * float(idx % 4))
+			if tid == "prop_tree_aspen":
+				AssetManager.play_embedded_animations(glb_tree, 0.85 + 0.1 * float(idx % 4))
 		else:
 			var trunk := MeshInstance3D.new()
 			var tc := CylinderMesh.new()
@@ -551,6 +556,10 @@ func _build_trees_rocks_lamps() -> void:
 		col.shape = cyl
 		col.position = Vector3(0, 1.5, 0)
 		sb.add_child(col)
+		if idx % 4 == 3:
+			await get_tree().process_frame
+			if not is_inside_tree():
+				return
 
 	# 5 Rocks in clear outer meadows
 	var rock_coords := [
@@ -749,12 +758,15 @@ func _spawn_aryaveer() -> void:
 	add_child(player)
 
 func _build_carts_and_cows() -> void:
-	# 1. Moving Cow pulling the Animated Hand Cart along the village road loop
+	build_progress.emit("Preparing Moving Cow & Hand Cart...", 0.985)
 	var patrol := CowCartScript.new()
 	patrol.set_player_ref(player)
 	add_child(patrol)
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
 
-	# 2. Four Parked Medieval Wooden Carts across the village
+	build_progress.emit("Placing Village Carts & Grazing Cow...", 0.991)
 	var parked_carts := [
 		{"pos": Vector3(22, 0, 14), "rot_y": -40.0},
 		{"pos": Vector3(-9, 0, 38), "rot_y": 18.0},
@@ -766,7 +778,7 @@ func _build_carts_and_cows() -> void:
 		holder.position = c["pos"]
 		holder.rotation_degrees.y = c["rot_y"]
 		add_child(holder)
-		LODManager.register_lod_node(holder, 95.0)
+		LODManager.register_lod_node(holder, 75.0)
 
 		var cart := AssetManager.instantiate_cached_glb("prop_medieval_cart", 3.4)
 		if cart != null:
@@ -790,16 +802,16 @@ func _build_carts_and_cows() -> void:
 		col.position = Vector3(0, 0.7, 0)
 		sb.add_child(col)
 
-	# 3. Peaceful Grazing Cow near Rishi Ashram Meadow
 	var cow_holder := Node3D.new()
 	cow_holder.position = Vector3(-32, 0, -3)
 	cow_holder.rotation_degrees.y = 45.0
 	add_child(cow_holder)
-	LODManager.register_lod_node(cow_holder, 90.0)
+	LODManager.register_lod_node(cow_holder, 75.0, true)
 	var grazing_cow := AssetManager.instantiate_cached_glb("npc_cow", 2.3)
 	if grazing_cow != null:
 		cow_holder.add_child(grazing_cow)
 		AssetManager.play_embedded_animations(grazing_cow, 0.7)
+	await get_tree().process_frame
 
 func _create_zone_trigger(pos: Vector3, radius: float, on_enter: Callable) -> void:
 	var area := Area3D.new()
@@ -876,13 +888,23 @@ func _build_rock_boundary_walls() -> void:
 
 	# South Wall (z = +71.0, full width -70 to +70)
 	_spawn_wall_line(Vector3(-68.0, 0.0, 71.0), Vector3(68.0, 0.0, 71.0), step_len, base_rot, has_glb, rng)
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
 	# North Wall (z = -68.0, left & right wings connecting cleanly to Zone 02 Exit Gate)
 	_spawn_wall_line(Vector3(-68.0, 0.0, -68.0), Vector3(-11.0, 0.0, -68.0), step_len, base_rot, has_glb, rng)
 	_spawn_wall_line(Vector3(11.0, 0.0, -68.0), Vector3(68.0, 0.0, -68.0), step_len, base_rot, has_glb, rng)
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
 	# West Wall (x = -72.0, z from -64 to +66)
 	_spawn_wall_line(Vector3(-72.0, 0.0, -64.0), Vector3(-72.0, 0.0, 66.0), step_len, base_rot + 90.0, has_glb, rng)
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
 	# East Wall (x = +72.0, z from -64 to +66)
 	_spawn_wall_line(Vector3(72.0, 0.0, -64.0), Vector3(72.0, 0.0, 66.0), step_len, base_rot + 90.0, has_glb, rng)
+	await get_tree().process_frame
 
 func _spawn_wall_line(start_pos: Vector3, end_pos: Vector3, step_len: float, wall_rot_deg: float, has_glb: bool, rng: RandomNumberGenerator) -> void:
 	var total_dist := start_pos.distance_to(end_pos)
@@ -898,7 +920,7 @@ func _spawn_wall_line(start_pos: Vector3, end_pos: Vector3, step_len: float, wal
 		var sc := rng.randf_range(0.95, 1.08)
 		seg.scale = Vector3(sc, rng.randf_range(0.92, 1.15), sc)
 		add_child(seg)
-		LODManager.register_lod_node(seg, 82.0)
+		LODManager.register_lod_node(seg, 72.0)
 
 		if has_glb:
 			var model := AssetManager.instantiate_cached_glb("prop_rock_wall", 10.5)
@@ -961,3 +983,12 @@ class _InteractableHolder extends Node3D:
 	func interact(_player: Node3D) -> void:
 		if on_interact_cb.is_valid():
 			on_interact_cb.call()
+
+class _TreeWindSway extends Node3D:
+	var phase: float = 0.0
+	var _t: float = 0.0
+
+	func _process(delta: float) -> void:
+		_t += delta
+		rotation.z = sin(_t * 1.35 + phase) * 0.016
+		rotation.x = cos(_t * 1.05 + phase) * 0.012

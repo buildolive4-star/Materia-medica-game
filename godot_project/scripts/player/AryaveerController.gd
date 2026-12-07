@@ -32,6 +32,10 @@ var _anim_run: String = ""
 var _anim_jump: String = ""
 var _current_anim_state: String = ""
 
+var _skel: Skeleton3D = null
+var _bone_ids: Dictionary = {}
+var _bone_rest: Dictionary = {}
+
 var _left_arm: Node3D
 var _right_arm: Node3D
 var _left_leg: Node3D
@@ -144,6 +148,9 @@ func _build_aryaveer_visual() -> void:
 	_right_leg = _make_limb(Vector3(0.15, 0.78, 0.0), Vector3(0.18, 0.74, 0.18), Vector3(0.0, -0.37, 0.0), mat_cloth)
 
 func _setup_rigged_animations(model_node: Node) -> void:
+	_skel = _find_skeleton(model_node)
+	if _skel != null:
+		_cache_mixamo_bones(_skel)
 	_anim_players = AssetManager.find_animation_players(model_node)
 	if _anim_players.is_empty():
 		return
@@ -377,6 +384,8 @@ func _physics_process(delta: float) -> void:
 func _animate_airborne(delta: float) -> void:
 	if _using_rigged_glb:
 		_play_rigged_state("jump", 1.05)
+		if _anim_players.is_empty() and _skel != null:
+			_apply_mixamo_pose(-0.42, 0.55, 0.35, 0.25, -0.45, 0.45, 0.14, delta * 9.0)
 		_model_holder.position.y = lerp(_model_holder.position.y, 0.0, delta * 8.0)
 		_model_holder.rotation.x = lerp(_model_holder.rotation.x, 0.08, delta * 6.0)
 		return
@@ -399,8 +408,15 @@ func _animate_walk(delta: float, mag: float, spd: float) -> void:
 			_play_rigged_state("run", clampf(mag * 1.15, 0.9, 1.25))
 		else:
 			_play_rigged_state("walk", clampf(mag * 1.25, 0.8, 1.15))
-		# Gentle fallback gait bounce only if rigged GLB had no distinct movement clip
-		if _anim_walk == _anim_idle:
+		if _anim_players.is_empty() and _skel != null:
+			var s := sin(_stride_time)
+			var amp := 0.62 * mag
+			var l_knee := maxf(0.0, -s) * 0.55 * mag
+			var r_knee := maxf(0.0, s) * 0.55 * mag
+			_apply_mixamo_pose(s * amp, -s * amp, l_knee, r_knee, -s * amp * 0.72, s * amp * 0.72, 0.08 * mag, delta * 14.0)
+			_model_holder.position.y = abs(s) * 0.045 * mag
+			_model_holder.rotation.x = 0.0
+		elif _anim_walk == _anim_idle:
 			_model_holder.position.y = abs(sin(_stride_time)) * 0.05 * mag
 			_model_holder.rotation.x = 0.06 * mag
 		else:
@@ -419,6 +435,10 @@ func _animate_walk(delta: float, mag: float, spd: float) -> void:
 func _animate_idle(delta: float) -> void:
 	if _using_rigged_glb:
 		_play_rigged_state("idle", 1.0)
+		if _anim_players.is_empty() and _skel != null:
+			_stride_time += delta * 2.0
+			var br := sin(_stride_time) * 0.03
+			_apply_mixamo_pose(0.0, 0.0, 0.0, 0.0, br, -br, br * 0.5, delta * 8.0)
 		_model_holder.position.y = lerp(_model_holder.position.y, 0.0, delta * 10.0)
 		_model_holder.rotation.x = lerp(_model_holder.rotation.x, 0.0, delta * 10.0)
 		return
@@ -431,6 +451,54 @@ func _animate_idle(delta: float) -> void:
 	_right_leg.rotation.x = lerp(_right_leg.rotation.x, 0.0, delta * 8.0)
 	_left_arm.rotation.x = lerp(_left_arm.rotation.x, breath, delta * 6.0)
 	_right_arm.rotation.x = lerp(_right_arm.rotation.x, -breath, delta * 6.0)
+
+func _find_skeleton(node: Node) -> Skeleton3D:
+	if node is Skeleton3D:
+		return node as Skeleton3D
+	for ch in node.get_children():
+		var found := _find_skeleton(ch)
+		if found != null:
+			return found
+	return null
+
+func _cache_mixamo_bones(skel: Skeleton3D) -> void:
+	_bone_ids.clear()
+	_bone_rest.clear()
+	var targets := {
+		"leftupleg": "l_hip",
+		"rightupleg": "r_hip",
+		"leftleg": "l_knee",
+		"rightleg": "r_knee",
+		"leftarm": "l_arm",
+		"rightarm": "r_arm",
+		"spine": "spine"
+	}
+	for i in range(skel.get_bone_count()):
+		var bname := skel.get_bone_name(i).to_lower()
+		for suffix in targets.keys():
+			var key: String = targets[suffix]
+			if not _bone_ids.has(key) and bname.ends_with(suffix):
+				_bone_ids[key] = i
+				_bone_rest[key] = skel.get_bone_pose_rotation(i)
+
+func _apply_mixamo_pose(lh: float, rh: float, lk: float, rk: float, la: float, ra: float, sp: float, w: float) -> void:
+	var angles := {
+		"l_hip": Vector3(lh, 0.0, 0.0),
+		"r_hip": Vector3(rh, 0.0, 0.0),
+		"l_knee": Vector3(lk, 0.0, 0.0),
+		"r_knee": Vector3(rk, 0.0, 0.0),
+		"l_arm": Vector3(la, 0.0, 0.0),
+		"r_arm": Vector3(ra, 0.0, 0.0),
+		"spine": Vector3(sp, 0.0, 0.0)
+	}
+	var wt := clampf(w, 0.0, 1.0)
+	for key in angles.keys():
+		if _bone_ids.has(key):
+			var idx: int = _bone_ids[key]
+			var rest_q: Quaternion = _bone_rest[key]
+			var target_q := rest_q * Quaternion.from_euler(angles[key])
+			var cur_q := _skel.get_bone_pose_rotation(idx)
+			_skel.set_bone_pose_rotation(idx, cur_q.slerp(target_q, wt))
 
 func _make_mat(col: Color, metallic: float, roughness: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()

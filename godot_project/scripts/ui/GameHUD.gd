@@ -1,8 +1,10 @@
 extends CanvasLayer
 
 signal start_game_requested
+signal pause_requested
 signal resume_requested
 signal quit_to_menu_requested
+signal skip_loading_requested
 
 const MobileControlsScript = preload("res://scripts/ui/MobileControls.gd")
 
@@ -13,7 +15,12 @@ var _main_menu: Control
 var _loading_screen: Control
 var _loading_bar: ProgressBar
 var _loading_label: Label
+var _loading_eta: Label
 var _loading_detail: Label
+var _safe_enter_btn: Button
+var _loading_elapsed: float = 0.0
+var _loading_progress_val: float = 0.0
+var _detail_history: PackedStringArray = PackedStringArray()
 var _hud_root: Control
 var _hp_bar: ProgressBar
 var _xp_bar: ProgressBar
@@ -43,6 +50,7 @@ var _mission_complete_modal: PanelContainer
 var _mission_complete_label: Label
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_mobile_theme()
 	_build_hud()
 	_build_modals()
@@ -59,6 +67,21 @@ func _process(delta: float) -> void:
 		_toast_timer -= delta
 		if _toast_timer <= 0.0:
 			_toast_label.visible = false
+	if is_instance_valid(_loading_screen) and _loading_screen.visible:
+		_loading_elapsed += delta
+		var pct_int := int(round(_loading_progress_val * 100.0))
+		var eta_txt := "Calculating..."
+		if _loading_progress_val >= 0.99:
+			eta_txt = "Finalizing (~1s)"
+		elif _loading_progress_val > 0.16 and _loading_elapsed > 1.2:
+			var frac := (_loading_progress_val - 0.15) / 0.85
+			if frac > 0.03:
+				var est_rem := maxf(1.0, (_loading_elapsed / frac) * (1.0 - frac))
+				eta_txt = "~%ds left" % int(ceil(est_rem))
+		if is_instance_valid(_loading_eta):
+			_loading_eta.text = "Progress: %d%%   |   Elapsed: %.1fs   |   %s" % [pct_int, _loading_elapsed, eta_txt]
+		if is_instance_valid(_safe_enter_btn) and _loading_elapsed > 22.0 and _loading_progress_val >= 0.65:
+			_safe_enter_btn.visible = true
 
 func _build_mobile_theme() -> void:
 	_ui_theme = Theme.new()
@@ -104,20 +127,41 @@ func show_main_menu() -> void:
 	_hud_root.visible = false
 	_pause_modal.visible = false
 
+func reset_loading_timer() -> void:
+	_loading_elapsed = 0.0
+	_loading_progress_val = 0.0
+	_detail_history.clear()
+	if is_instance_valid(_safe_enter_btn):
+		_safe_enter_btn.visible = false
+	if is_instance_valid(_loading_detail):
+		_loading_detail.text = "Starting MindVerse..."
+
 func show_loading(text_val: String, progress: float) -> void:
 	_main_menu.visible = false
 	_loading_screen.visible = true
 	_hud_root.visible = false
+	_loading_progress_val = clampf(progress, 0.0, 1.0)
 	_loading_label.text = text_val
-	_loading_bar.value = progress * 100.0
+	_loading_bar.value = _loading_progress_val * 100.0
 
 func set_loading_detail(detail_text: String) -> void:
+	if _detail_history.is_empty() or _detail_history[_detail_history.size() - 1] != detail_text:
+		_detail_history.append(detail_text)
+		if _detail_history.size() > 4:
+			_detail_history.remove_at(0)
 	if is_instance_valid(_loading_detail):
-		_loading_detail.text = detail_text
+		_loading_detail.text = "\n".join(_detail_history)
+
+func reveal_safe_enter_option() -> void:
+	if is_instance_valid(_safe_enter_btn):
+		_safe_enter_btn.visible = true
 
 func show_pause_menu() -> void:
 	if _hud_root.visible:
 		_pause_modal.visible = true
+
+func is_pause_menu_visible() -> bool:
+	return is_instance_valid(_pause_modal) and _pause_modal.visible
 
 func show_gameplay_hud() -> void:
 	_main_menu.visible = false
@@ -225,7 +269,9 @@ func _build_hud() -> void:
 		["Book", func(): _open_knowledge_book()],
 		["Bag", func(): _open_inventory()],
 		["Map", func(): _open_map()],
-		["Pause", func(): _pause_modal.visible = true]
+		["Pause", func():
+			_pause_modal.visible = true
+			pause_requested.emit()]
 	]:
 		var b := Button.new()
 		b.text = btn_def[0]
@@ -412,12 +458,12 @@ func _build_loading_screen() -> void:
 	add_child(_loading_screen)
 
 	var vb := VBoxContainer.new()
-	vb.anchor_left = 0.18
-	vb.anchor_right = 0.82
-	vb.anchor_top = 0.22
-	vb.anchor_bottom = 0.78
+	vb.anchor_left = 0.14
+	vb.anchor_right = 0.86
+	vb.anchor_top = 0.10
+	vb.anchor_bottom = 0.90
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 16)
+	vb.add_theme_constant_override("separation", 12)
 	_loading_screen.add_child(vb)
 
 	var logo_tex := load("res://assets/mindverse_logo.png")
@@ -426,26 +472,45 @@ func _build_loading_screen() -> void:
 		logo_rect.texture = logo_tex
 		logo_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		logo_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		logo_rect.custom_minimum_size = Vector2(150, 150)
+		logo_rect.custom_minimum_size = Vector2(124, 124)
 		vb.add_child(logo_rect)
 
 	_loading_label = Label.new()
 	_loading_label.text = "Loading Zone 01 – Ancient Village..."
 	_loading_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_loading_label.add_theme_font_size_override("font_size", 24)
+	_loading_label.add_theme_font_size_override("font_size", 22)
 	vb.add_child(_loading_label)
 
 	_loading_bar = ProgressBar.new()
-	_loading_bar.custom_minimum_size = Vector2(0, 30)
+	_loading_bar.custom_minimum_size = Vector2(0, 26)
 	vb.add_child(_loading_bar)
+
+	_loading_eta = Label.new()
+	_loading_eta.text = "Progress: 0%   |   Elapsed: 0.0s"
+	_loading_eta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_loading_eta.add_theme_font_size_override("font_size", 16)
+	_loading_eta.modulate = Color(0.95, 0.84, 0.45, 0.95)
+	vb.add_child(_loading_eta)
+
+	var log_panel := PanelContainer.new()
+	log_panel.custom_minimum_size = Vector2(0, 96)
+	vb.add_child(log_panel)
 
 	_loading_detail = Label.new()
 	_loading_detail.text = "Initializing..."
-	_loading_detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_loading_detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_loading_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_loading_detail.add_theme_font_size_override("font_size", 14)
-	_loading_detail.modulate = Color(0.76, 0.85, 0.94, 0.85)
-	vb.add_child(_loading_detail)
+	_loading_detail.modulate = Color(0.80, 0.90, 0.96, 0.92)
+	log_panel.add_child(_loading_detail)
+
+	_safe_enter_btn = Button.new()
+	_safe_enter_btn.text = "Enter Village Now (Safe Mode)"
+	_safe_enter_btn.custom_minimum_size = Vector2(300, 48)
+	_safe_enter_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_safe_enter_btn.visible = false
+	_safe_enter_btn.pressed.connect(func(): skip_loading_requested.emit())
+	vb.add_child(_safe_enter_btn)
 
 func _build_main_menu() -> void:
 	_main_menu = ColorRect.new()

@@ -1,6 +1,0 @@
-{
-  "project_id": "",
-  "web_api_key": "",
-  "remote_manifest_url": "",
-  "notes": "Paste your Firebase Project ID and Web API Key here to enable cloud Auth & Firestore sync. Leave empty for safe offline mode."
-}

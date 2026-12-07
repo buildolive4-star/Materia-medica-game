@@ -44,23 +44,26 @@ func _setup_collision() -> void:
 
 func _setup_camera_rig() -> void:
 	_camera_pivot = Node3D.new()
-	_camera_pivot.position = Vector3(0.0, 1.45, 0.0)
+	_camera_pivot.position = Vector3(0.0, 1.55, 0.0)
 	add_child(_camera_pivot)
 
 	_spring_arm = SpringArm3D.new()
-	_spring_arm.spring_length = 5.2
+	_spring_arm.spring_length = 5.4
 	_spring_arm.collision_mask = 1
+	_spring_arm.add_excluded_object(get_rid())
 	_camera_pivot.add_child(_spring_arm)
 
 	_camera = Camera3D.new()
 	_camera.current = true
-	_camera.fov = 65.0
-	_camera.far = 180.0
+	_camera.fov = 68.0
+	_camera.near = 0.1
+	_camera.far = 220.0
 	_spring_arm.add_child(_camera)
 
 func _build_aryaveer_visual() -> void:
 	_visual_root = Node3D.new()
 	_visual_root.name = "AryaveerVisual"
+	_visual_root.rotation.y = PI
 	add_child(_visual_root)
 
 	# Try Cloudinary GLB override if cached

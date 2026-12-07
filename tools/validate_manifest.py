@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Validates Zone 01 Cloudinary manifest and Godot project config before APK build."""
+"""Validates Zone 01 Cloudinary manifest before APK build."""
 import json
 import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "godot_project" / "manifest" / "zone_01_manifest.json"
-FIREBASE_CFG = ROOT / "godot_project" / "config" / "firebase_config.json"
 
 
 def main() -> int:
@@ -27,11 +26,6 @@ def main() -> int:
             if "<iframe" in url or "embed" in url.lower():
                 print(f"ERROR: Asset '{item.get('id')}' must be a direct .glb URL, not an embed link.")
                 return 1
-
-    if FIREBASE_CFG.exists():
-        fb = json.loads(FIREBASE_CFG.read_text(encoding="utf-8"))
-        configured = bool(fb.get("project_id", "").strip() and fb.get("web_api_key", "").strip())
-        print(f"Firebase config JSON valid (cloud enabled: {configured})")
 
     return 0
 

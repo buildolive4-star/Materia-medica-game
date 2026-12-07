@@ -9,13 +9,12 @@ config_version=5
 config/name="Materia Medica: Legend of Remedies"
 config/description="Level 01 - Aconitum Napellus | Chapter 01 | Zone 01 - Ancient Village"
 run/main_scene="res://scenes/Main.tscn"
-config/features=PackedStringArray("4.3", "Mobile")
+config/features=PackedStringArray("4.3", "GL Compatibility")
 config/icon="res://icon.svg"
 
 [autoload]
 
 SaveManager="*res://scripts/autoload/SaveManager.gd"
-FirebaseManager="*res://scripts/autoload/FirebaseManager.gd"
 QualityManager="*res://scripts/autoload/QualityManager.gd"
 PerformanceManager="*res://scripts/autoload/PerformanceManager.gd"
 AudioManager="*res://scripts/autoload/AudioManager.gd"
@@ -30,7 +29,7 @@ window/size/viewport_height=720
 window/size/mode=2
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
-window/handheld/orientation=0
+window/handheld/orientation=4
 
 [input_devices]
 
@@ -38,7 +37,7 @@ pointing/emulate_touch_from_mouse=true
 
 [rendering]
 
-renderer/rendering_method="mobile"
-renderer/rendering_method.mobile="mobile"
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
-environment/defaults/default_clear_color=Color(0.08, 0.14, 0.12, 1)
+environment/defaults/default_clear_color=Color(0.32, 0.52, 0.72, 1)

@@ -106,5 +106,4 @@ func reset_progress() -> void:
 
 func _persist() -> void:
 	SaveManager.save_data(save_data)
-	FirebaseManager.sync_save_to_firestore(save_data)
 	state_updated.emit()

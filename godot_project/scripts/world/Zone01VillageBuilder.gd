@@ -39,27 +39,36 @@ func _build_environment() -> void:
 	var env := Environment.new()
 	var sky := Sky.new()
 	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.16, 0.24, 0.42)
-	sky_mat.sky_horizon_color = Color(0.85, 0.62, 0.38)
-	sky_mat.ground_bottom_color = Color(0.14, 0.18, 0.13)
-	sky_mat.ground_horizon_color = Color(0.55, 0.44, 0.30)
+	sky_mat.sky_top_color = Color(0.24, 0.52, 0.86)
+	sky_mat.sky_horizon_color = Color(0.92, 0.80, 0.58)
+	sky_mat.ground_bottom_color = Color(0.20, 0.28, 0.18)
+	sky_mat.ground_horizon_color = Color(0.68, 0.58, 0.42)
 	sky.sky_material = sky_mat
 	env.sky = sky
 	env.background_mode = Environment.BG_SKY
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.65
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.76, 0.72, 0.64)
+	env.ambient_light_energy = 0.85
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.74, 0.62, 0.46)
-	env.fog_density = 0.0045
+	env.fog_light_color = Color(0.84, 0.79, 0.69)
+	env.fog_density = 0.0018
 	env_node.environment = env
 	add_child(env_node)
 
 	var sun := DirectionalLight3D.new()
-	sun.light_color = Color(1.0, 0.88, 0.68)
-	sun.light_energy = 1.35
-	sun.rotation_degrees = Vector3(-38.0, 32.0, 0.0)
+	sun.light_color = Color(1.0, 0.94, 0.80)
+	sun.light_energy = 1.45
+	sun.rotation_degrees = Vector3(-42.0, 32.0, 0.0)
 	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 75.0
 	add_child(sun)
+
+	var fill := DirectionalLight3D.new()
+	fill.light_color = Color(0.72, 0.82, 1.0)
+	fill.light_energy = 0.40
+	fill.rotation_degrees = Vector3(25.0, -140.0, 0.0)
+	fill.shadow_enabled = false
+	add_child(fill)
 
 func _build_terrain_and_roads() -> void:
 	# 150m x 150m Village Ground

@@ -275,24 +275,88 @@ func _build_landmarks_and_houses() -> void:
 	# 6. Knowledge House (24, 0, -24)
 	_build_structure(Vector3(24, 0, -24), Vector3(8, 4.5, 8), "Knowledge House", "building_knowledge_house", Color(0.28, 0.38, 0.68))
 
-	# 7. Five Village Houses (3 Stylized Adobe + 2 Abandoned Outskirts, rotated toward village roads)
+	# 7. Grand Village Neighborhoods: 12 Large Houses using all 5 Cloudinary GLB models
 	var house_defs := [
-		{"pos": Vector3(-26, 0, 22), "rot_y": 90.0, "title": "Villager Adobe Home 1", "id": "building_house_adobe"},
-		{"pos": Vector3(-38, 0, 6), "rot_y": 180.0, "title": "Old Weathered House 1", "id": "building_house_abandoned"},
-		{"pos": Vector3(26, 0, 28), "rot_y": -90.0, "title": "Villager Adobe Home 2", "id": "building_house_adobe"},
-		{"pos": Vector3(42, 0, -14), "rot_y": 180.0, "title": "Villager Adobe Home 3", "id": "building_house_adobe"},
-		{"pos": Vector3(-22, 0, -36), "rot_y": 90.0, "title": "Old Weathered House 2", "id": "building_house_abandoned"}
+		# South Main Avenue (left & right blocks)
+		{"pos": Vector3(-18, 0, 40), "rot_y": 90.0, "w": 11.8, "title": "Adobe Courtyard Home", "id": "building_house_adobe"},
+		{"pos": Vector3(18, 0, 40), "rot_y": -90.0, "w": 12.2, "title": "Minka Timber House", "id": "building_house_minka"},
+		{"pos": Vector3(-19, 0, 18), "rot_y": 90.0, "w": 11.6, "title": "Heritage Village Home", "id": "building_house_old"},
+		{"pos": Vector3(19, 0, 18), "rot_y": -90.0, "w": 12.0, "title": "Artisan Villa", "id": "building_house_modern"},
+		# West Ashram Quarter
+		{"pos": Vector3(-44, 0, 10), "rot_y": 180.0, "w": 11.5, "title": "West Adobe Dwelling", "id": "building_house_adobe"},
+		{"pos": Vector3(-46, 0, -22), "rot_y": 0.0, "w": 11.2, "title": "Weathered Stone Cottage", "id": "building_house_abandoned"},
+		{"pos": Vector3(-26, 0, 32), "rot_y": 0.0, "w": 12.0, "title": "Minka Elder House", "id": "building_house_minka"},
+		# East Market & Knowledge Quarter
+		{"pos": Vector3(44, 0, 24), "rot_y": 180.0, "w": 11.6, "title": "East Manor House", "id": "building_house_old"},
+		{"pos": Vector3(46, 0, -18), "rot_y": 0.0, "w": 12.0, "title": "Scholar Residence", "id": "building_house_modern"},
+		{"pos": Vector3(44, 0, -38), "rot_y": -90.0, "w": 11.4, "title": "East Adobe Home", "id": "building_house_adobe"},
+		# North Temple Outskirts
+		{"pos": Vector3(-34, 0, -48), "rot_y": 90.0, "w": 11.2, "title": "Ancient Ruins Cottage", "id": "building_house_abandoned"},
+		{"pos": Vector3(24, 0, -48), "rot_y": -90.0, "w": 12.0, "title": "Temple Keeper Minka", "id": "building_house_minka"}
 	]
 	for h in house_defs:
-		_build_structure(h["pos"], Vector3(6.8, 3.6, 6.2), h["title"], h["id"], _mat_roof.albedo_color, h["rot_y"])
+		_build_structure(h["pos"], Vector3(h["w"], 5.6, h["w"] * 0.9), h["title"], h["id"], _mat_roof.albedo_color, h["rot_y"])
 
-	# 8. Eight Stone Pillars around Village Square & Temple approach
+	# 8. Roadside Carved Symbol Stones (lining both sides of village roads)
+	_build_roadside_stones()
+
+	# 9. Eight Stone Pillars around Village Square & Temple approach
 	var pillar_coords := [
 		Vector3(-7, 0, -7), Vector3(7, 0, -7), Vector3(-7, 0, 7), Vector3(7, 0, 7),
 		Vector3(-4, 0, -26), Vector3(4, 0, -26), Vector3(-4, 0, 26), Vector3(4, 0, 26)
 	]
 	for p in pillar_coords:
 		_add_static_box(p + Vector3(0, 2.1, 0), Vector3(0.85, 4.2, 0.85), _mat_stone, 85.0)
+
+func _build_roadside_stones() -> void:
+	var stone_placements := [
+		# Along South Avenue
+		{"pos": Vector3(-4.4, 0, 48), "rot_y": 90.0},
+		{"pos": Vector3(4.4, 0, 48), "rot_y": -90.0},
+		{"pos": Vector3(-4.4, 0, 34), "rot_y": 90.0},
+		{"pos": Vector3(4.4, 0, 34), "rot_y": -90.0},
+		{"pos": Vector3(-4.4, 0, 14), "rot_y": 90.0},
+		{"pos": Vector3(4.4, 0, 14), "rot_y": -90.0},
+		# Along North Temple Avenue
+		{"pos": Vector3(-4.4, 0, -14), "rot_y": 90.0},
+		{"pos": Vector3(4.4, 0, -14), "rot_y": -90.0},
+		{"pos": Vector3(-4.4, 0, -32), "rot_y": 90.0},
+		{"pos": Vector3(4.4, 0, -32), "rot_y": -90.0},
+		# Along West & East Crossroads
+		{"pos": Vector3(-16, 0, -2.6), "rot_y": 180.0},
+		{"pos": Vector3(-16, 0, -9.4), "rot_y": 0.0},
+		{"pos": Vector3(16, 0, -2.6), "rot_y": 180.0},
+		{"pos": Vector3(16, 0, -9.4), "rot_y": 0.0}
+	]
+
+	for s in stone_placements:
+		var holder := Node3D.new()
+		holder.position = s["pos"]
+		holder.rotation_degrees.y = s["rot_y"]
+		add_child(holder)
+		LODManager.register_lod_node(holder, 85.0)
+
+		var custom := AssetManager.instantiate_cached_glb("prop_road_stone", 1.35)
+		if custom != null:
+			holder.add_child(custom)
+		else:
+			var fallback := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(0.8, 1.9, 0.45)
+			fallback.mesh = bm
+			fallback.material_override = _mat_stone
+			fallback.position = Vector3(0, 0.95, 0)
+			holder.add_child(fallback)
+
+		var sb := StaticBody3D.new()
+		sb.collision_layer = 1
+		holder.add_child(sb)
+		var col := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(1.0, 2.0, 0.8)
+		col.shape = bs
+		col.position = Vector3(0, 1.0, 0)
+		sb.add_child(col)
 
 func _build_gate(pos: Vector3, title: String, asset_id: String, locked: bool) -> void:
 	var root := Node3D.new()
@@ -352,22 +416,24 @@ func _build_structure(pos: Vector3, size: Vector3, title: String, asset_id: Stri
 	root.position = pos
 	root.rotation_degrees.y = rot_y_deg
 	add_child(root)
-	LODManager.register_lod_node(root, 105.0)
+	LODManager.register_lod_node(root, 110.0)
 
+	var label_height := size.y + 2.4
 	var custom := AssetManager.instantiate_cached_glb(asset_id, size.x)
 	if custom != null:
 		custom.position = Vector3(0.0, 0.18, 0.0)
 		root.add_child(custom)
 
-		# Subtle carved stone plinth & matching collision box so player cannot walk through GLB walls
+		# Carved stone plinth & matching collision box so player cannot walk through GLB walls
 		var bounds := AssetManager.get_cached_bounds_size(asset_id)
+		label_height = maxf(bounds.y + 1.8, size.y + 2.2)
 		var plinth_sb := StaticBody3D.new()
 		plinth_sb.collision_layer = 1
 		root.add_child(plinth_sb)
 
 		var plinth_mi := MeshInstance3D.new()
 		var p_bm := BoxMesh.new()
-		p_bm.size = Vector3(bounds.x + 0.6, 0.22, bounds.z + 0.6)
+		p_bm.size = Vector3(bounds.x + 0.8, 0.22, bounds.z + 0.8)
 		plinth_mi.mesh = p_bm
 		plinth_mi.material_override = _mat_stone
 		plinth_mi.position = Vector3(0.0, 0.09, 0.0)
@@ -375,7 +441,7 @@ func _build_structure(pos: Vector3, size: Vector3, title: String, asset_id: Stri
 
 		var col := CollisionShape3D.new()
 		var bs := BoxShape3D.new()
-		bs.size = Vector3(maxf(bounds.x * 0.88, 3.0), maxf(bounds.y, 3.2), maxf(bounds.z * 0.88, 3.0))
+		bs.size = Vector3(maxf(bounds.x * 0.88, 4.0), maxf(bounds.y, 4.0), maxf(bounds.z * 0.88, 4.0))
 		col.shape = bs
 		col.position = Vector3(0.0, bs.size.y * 0.5, 0.0)
 		plinth_sb.add_child(col)
@@ -383,14 +449,14 @@ func _build_structure(pos: Vector3, size: Vector3, title: String, asset_id: Stri
 		_add_static_box(pos + Vector3(0, size.y * 0.5, 0), size, _mat_plaster)
 		_add_static_box(pos + Vector3(0, size.y + 0.45, 0), Vector3(size.x + 1.1, 0.9, size.z + 1.1), _mat(roof_col, 0.05, 0.78))
 
-	_add_world_label(pos + Vector3(0, size.y + 2.2, 0), title)
+	_add_world_label(pos + Vector3(0, label_height, 0), title)
 
 func _build_trees_rocks_lamps() -> void:
-	# 10 Trees
+	# 10 Trees placed cleanly in open scenic village pockets
 	var tree_coords := [
-		Vector3(-12, 0, -10), Vector3(14, 0, 14), Vector3(-18, 0, 34), Vector3(18, 0, 42),
-		Vector3(-42, 0, -28), Vector3(44, 0, 22), Vector3(-48, 0, 14), Vector3(48, 0, -34),
-		Vector3(-14, 0, -52), Vector3(16, 0, -50)
+		Vector3(-11, 0, -14), Vector3(11, 0, 11), Vector3(-11, 0, 29), Vector3(11, 0, 29),
+		Vector3(-34, 0, -28), Vector3(34, 0, 22), Vector3(-56, 0, 22), Vector3(56, 0, -28),
+		Vector3(-12, 0, -56), Vector3(12, 0, -56)
 	]
 	for t in tree_coords:
 		var tree := Node3D.new()
@@ -417,10 +483,10 @@ func _build_trees_rocks_lamps() -> void:
 		canopy.position = Vector3(0, 4.6, 0)
 		tree.add_child(canopy)
 
-	# 5 Rocks
+	# 5 Rocks in clear outer meadows
 	var rock_coords := [
-		Vector3(-11, 0.5, 16), Vector3(13, 0.5, -18), Vector3(-34, 0.6, -42),
-		Vector3(36, 0.6, 44), Vector3(-52, 0.7, -8)
+		Vector3(-10, 0.5, 48), Vector3(10, 0.5, 48), Vector3(-56, 0.6, -42),
+		Vector3(36, 0.6, 52), Vector3(-56, 0.7, -6)
 	]
 	for r in rock_coords:
 		_add_static_box(r, Vector3(2.2, 1.2, 1.8), _mat_stone, 80.0)

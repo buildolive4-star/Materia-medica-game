@@ -1,13 +1,13 @@
 {
   "zone_id": "LEVEL_01_CHAPTER_01_ZONE_01_VILLAGE",
-  "manifest_version": 2,
+  "manifest_version": 3,
   "cloudinary_base_folder": "MATERIA_MEDICA/LEVEL_01/CHAPTER_01/ZONE_01",
   "assets": [
     {
       "id": "building_house_abandoned",
       "category": "BUILDINGS",
       "target_node": "HouseAbandoned",
-      "target_width_m": 7.0,
+      "target_width_m": 11.0,
       "version": 1,
       "url": "https://res.cloudinary.com/qv3ejner/image/upload/v1796657928/abandoned_house-reduced.glb"
     },
@@ -15,9 +15,41 @@
       "id": "building_house_adobe",
       "category": "BUILDINGS",
       "target_node": "HouseAdobe",
-      "target_width_m": 7.2,
+      "target_width_m": 11.5,
       "version": 1,
       "url": "https://res.cloudinary.com/qv3ejner/image/upload/v1796658074/stylized_adobe_house__tier_i-reduced-reduced.glb"
+    },
+    {
+      "id": "building_house_minka",
+      "category": "BUILDINGS",
+      "target_node": "HouseMinka",
+      "target_width_m": 12.2,
+      "version": 1,
+      "url": "https://res.cloudinary.com/qv3ejner/image/upload/v1796660056/japanese_house_minka-reduced.glb"
+    },
+    {
+      "id": "building_house_modern",
+      "category": "BUILDINGS",
+      "target_node": "HouseModern",
+      "target_width_m": 12.0,
+      "version": 1,
+      "url": "https://res.cloudinary.com/qv3ejner/image/upload/v1796660138/modern_house-reduced.glb"
+    },
+    {
+      "id": "building_house_old",
+      "category": "BUILDINGS",
+      "target_node": "HouseOld",
+      "target_width_m": 11.5,
+      "version": 1,
+      "url": "https://res.cloudinary.com/qv3ejner/image/upload/v1796660221/old_house.glb"
+    },
+    {
+      "id": "prop_road_stone",
+      "category": "PROPS",
+      "target_node": "RoadSymbolStone",
+      "target_width_m": 1.35,
+      "version": 1,
+      "url": "https://res.cloudinary.com/qv3ejner/image/upload/v1796660186/broomend_of_crichie_pictish_symbol_stone-reduced-reduced.glb"
     },
     {
       "id": "aryaveer_hero",
@@ -86,34 +118,6 @@
       "id": "building_village_gate",
       "category": "BUILDINGS",
       "target_node": "MainGateAnchor",
-      "version": 1,
-      "url": ""
-    },
-    {
-      "id": "prop_banyan_tree",
-      "category": "TREES",
-      "target_node": "TreeAnchor",
-      "version": 1,
-      "url": ""
-    },
-    {
-      "id": "prop_temple_lamp",
-      "category": "PROPS",
-      "target_node": "LampAnchor",
-      "version": 1,
-      "url": ""
-    },
-    {
-      "id": "prop_stone_pillar",
-      "category": "PROPS",
-      "target_node": "PillarAnchor",
-      "version": 1,
-      "url": ""
-    },
-    {
-      "id": "prop_knowledge_scroll",
-      "category": "PROPS",
-      "target_node": "ScrollAnchor",
       "version": 1,
       "url": ""
     }

@@ -10,7 +10,8 @@ signal nearby_interactable_changed(prompt_text: String, target_node: Node)
 
 var move_input: Vector2 = Vector2.ZERO
 var _yaw: float = 0.0
-var _pitch: float = -0.35
+var _pitch: float = -0.32
+var _manual_cam_timer: float = 0.0
 var _stride_time: float = 0.0
 var _last_step_half: int = 0
 var _was_in_air: bool = false
@@ -44,11 +45,11 @@ func _setup_collision() -> void:
 
 func _setup_camera_rig() -> void:
 	_camera_pivot = Node3D.new()
-	_camera_pivot.position = Vector3(0.0, 1.55, 0.0)
+	_camera_pivot.position = Vector3(0.0, 1.65, 0.0)
 	add_child(_camera_pivot)
 
 	_spring_arm = SpringArm3D.new()
-	_spring_arm.spring_length = 5.4
+	_spring_arm.spring_length = 6.2
 	_spring_arm.collision_mask = 1
 	_spring_arm.add_excluded_object(get_rid())
 	_camera_pivot.add_child(_spring_arm)
@@ -132,7 +133,8 @@ func set_move_input(vec: Vector2) -> void:
 
 func add_camera_delta(delta_px: Vector2) -> void:
 	_yaw -= delta_px.x * camera_sensitivity
-	_pitch = clamp(_pitch - delta_px.y * camera_sensitivity, -0.95, 0.25)
+	_pitch = clamp(_pitch - delta_px.y * camera_sensitivity, -0.90, 0.15)
+	_manual_cam_timer = 1.25
 
 func trigger_jump() -> void:
 	if is_on_floor():
@@ -176,7 +178,8 @@ func _refresh_prompt() -> void:
 		nearby_interactable_changed.emit("", null)
 
 func _physics_process(delta: float) -> void:
-	_camera_pivot.rotation = Vector3(_pitch, _yaw, 0.0)
+	if _manual_cam_timer > 0.0:
+		_manual_cam_timer -= delta
 
 	# Combine keyboard + mobile joystick input
 	var combined := move_input
@@ -215,6 +218,14 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, 20.0 * delta)
 		_animate_idle(delta)
 
+	# Keep third-person camera smoothly behind Aryaveer's back
+	if _manual_cam_timer <= 0.0:
+		var behind_yaw := wrapf(_visual_root.rotation.y - PI, -PI, PI)
+		var follow_speed := 3.2 if mag > 0.05 else 2.0
+		_yaw = lerp_angle(_yaw, behind_yaw, clamp(delta * follow_speed, 0.0, 1.0))
+		_pitch = lerp(_pitch, -0.32, clamp(delta * 2.0, 0.0, 1.0))
+
+	_camera_pivot.rotation = Vector3(_pitch, _yaw, 0.0)
 	move_and_slide()
 
 func _animate_walk(delta: float, mag: float, spd: float) -> void:

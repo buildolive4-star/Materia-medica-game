@@ -104,7 +104,7 @@ func _process_next_download() -> void:
 	var local_path := "%s/%s_v%d.glb" % [CACHE_DIR, asset_id, ver]
 
 	var req := HTTPRequest.new()
-	req.timeout = 15.0
+	req.timeout = 30.0
 	add_child(req)
 	req.download_file = local_path
 	req.request_completed.connect(func(result: int, code: int, _h: PackedStringArray, _b: PackedByteArray):
@@ -153,7 +153,7 @@ func instantiate_cached_glb(asset_id: String, target_width_m: float = 0.0) -> No
 	return wrapper.duplicate() as Node3D
 
 func get_cached_bounds_size(asset_id: String) -> Vector3:
-	return _template_sizes.get(asset_id, Vector3(6.5, 3.8, 6.0))
+	return _template_sizes.get(asset_id, Vector3(11.0, 5.5, 10.0))
 
 func _normalize_and_optimize_template(scene: Node3D, desired_width: float, asset_id: String) -> Node3D:
 	var wrapper := Node3D.new()
@@ -168,9 +168,9 @@ func _normalize_and_optimize_template(scene: Node3D, desired_width: float, asset
 	for mi in meshes:
 		if mi.mesh == null:
 			continue
-		# Mobile optimization: small detail meshes skip shadow casting to keep FPS high
+		# Mobile optimization: small detail meshes & roadside props skip heavy shadow passes
 		var aabb_local := mi.mesh.get_aabb()
-		if aabb_local.size.length() < 0.8:
+		if aabb_local.size.length() < 1.2 or asset_id.begins_with("prop_"):
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var world_xf := _relative_transform(mi, wrapper)
 		var transformed := _transform_aabb(aabb_local, world_xf)

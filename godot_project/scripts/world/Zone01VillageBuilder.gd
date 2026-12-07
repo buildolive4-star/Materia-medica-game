@@ -6,6 +6,7 @@ signal status_toast(message: String)
 const AryaveerScript = preload("res://scripts/player/AryaveerController.gd")
 const NpcScript = preload("res://scripts/npc/NpcController.gd")
 const PbrLib = preload("res://scripts/materials/ProceduralPbrLibrary.gd")
+const CowCartScript = preload("res://scripts/world/CowCartPatrol.gd")
 
 var player: CharacterBody3D
 var _scroll_node: Node3D
@@ -29,6 +30,7 @@ func _ready() -> void:
 	_build_mission_triggers()
 	_build_npcs()
 	_spawn_aryaveer()
+	_build_carts_and_cows()
 	AudioManager.start_village_ambience()
 
 func _init_materials() -> void:
@@ -102,14 +104,8 @@ func _build_terrain_and_roads() -> void:
 	g_col.position = Vector3(0.0, -0.5, 0.0)
 	ground.add_child(g_col)
 
-	# Perimeter boundary walls (150m x 150m)
-	for wall_def in [
-		[Vector3(0, 2.5, 74.5), Vector3(150, 5, 1.5)],
-		[Vector3(0, 2.5, -74.5), Vector3(150, 5, 1.5)],
-		[Vector3(74.5, 2.5, 0), Vector3(1.5, 5, 150)],
-		[Vector3(-74.5, 2.5, 0), Vector3(1.5, 5, 150)]
-	]:
-		_add_static_box(wall_def[0], wall_def[1], _mat_stone)
+	# Fragmented Rock Boundary Wall around all 4 sides of the 150m x 150m Village
+	_build_rock_boundary_walls()
 
 	# Carved Sandstone Roads & Stepped Central Mandapa Plaza
 	for road_def in [
@@ -639,6 +635,59 @@ func _spawn_aryaveer() -> void:
 	player.position = Vector3(0.0, 0.2, 50.0)
 	add_child(player)
 
+func _build_carts_and_cows() -> void:
+	# 1. Moving Cow pulling the Animated Hand Cart along the village road loop
+	var patrol := CowCartScript.new()
+	patrol.set_player_ref(player)
+	add_child(patrol)
+
+	# 2. Four Parked Medieval Wooden Carts across the village
+	var parked_carts := [
+		{"pos": Vector3(22, 0, 14), "rot_y": -40.0},
+		{"pos": Vector3(-9, 0, 38), "rot_y": 18.0},
+		{"pos": Vector3(-20, 0, -14), "rot_y": 75.0},
+		{"pos": Vector3(17, 0, -18), "rot_y": -25.0}
+	]
+	for c in parked_carts:
+		var holder := Node3D.new()
+		holder.position = c["pos"]
+		holder.rotation_degrees.y = c["rot_y"]
+		add_child(holder)
+		LODManager.register_lod_node(holder, 95.0)
+
+		var cart := AssetManager.instantiate_cached_glb("prop_medieval_cart", 3.4)
+		if cart != null:
+			holder.add_child(cart)
+		else:
+			var fallback := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(1.8, 1.1, 2.8)
+			fallback.mesh = bm
+			fallback.material_override = _mat_wood
+			fallback.position = Vector3(0, 0.55, 0)
+			holder.add_child(fallback)
+
+		var sb := StaticBody3D.new()
+		sb.collision_layer = 1
+		holder.add_child(sb)
+		var col := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(2.2, 1.4, 3.0)
+		col.shape = bs
+		col.position = Vector3(0, 0.7, 0)
+		sb.add_child(col)
+
+	# 3. Peaceful Grazing Cow near Rishi Ashram Meadow
+	var cow_holder := Node3D.new()
+	cow_holder.position = Vector3(-32, 0, -3)
+	cow_holder.rotation_degrees.y = 45.0
+	add_child(cow_holder)
+	LODManager.register_lod_node(cow_holder, 90.0)
+	var grazing_cow := AssetManager.instantiate_cached_glb("npc_cow", 2.3)
+	if grazing_cow != null:
+		cow_holder.add_child(grazing_cow)
+		AssetManager.play_embedded_animations(grazing_cow, 0.7)
+
 func _create_zone_trigger(pos: Vector3, radius: float, on_enter: Callable) -> void:
 	var area := Area3D.new()
 	area.position = pos
@@ -679,6 +728,77 @@ func _create_interactable_node(pos: Vector3, prompt: String, on_interact: Callab
 			b.unregister_interactable(holder)
 	)
 	return holder
+
+func _build_rock_boundary_walls() -> void:
+	# Four lightweight invisible collision walls so 50+ visual rock fragments cause zero physics overhead
+	for col_def in [
+		[Vector3(0, 3.0, 71.5), Vector3(148, 6.0, 2.5)],
+		[Vector3(0, 3.0, -68.5), Vector3(148, 6.0, 2.5)],
+		[Vector3(72.0, 3.0, 1.5), Vector3(2.5, 6.0, 144)],
+		[Vector3(-72.0, 3.0, 1.5), Vector3(2.5, 6.0, 144)]
+	]:
+		var sb := StaticBody3D.new()
+		sb.position = col_def[0]
+		sb.collision_layer = 1
+		add_child(sb)
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = col_def[1]
+		cs.shape = bs
+		sb.add_child(cs)
+
+	var sample := AssetManager.instantiate_cached_glb("prop_rock_wall", 10.5)
+	var has_glb := sample != null
+	var base_rot := 0.0
+	var step_len := 8.8
+	if has_glb:
+		var bounds := AssetManager.get_cached_bounds_size("prop_rock_wall")
+		if bounds.z > bounds.x:
+			base_rot = 90.0
+		step_len = clampf(maxf(bounds.x, bounds.z) * 0.84, 7.2, 10.2)
+		sample.queue_free()
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2026
+
+	# South Wall (z = +71.0, full width -70 to +70)
+	_spawn_wall_line(Vector3(-68.0, 0.0, 71.0), Vector3(68.0, 0.0, 71.0), step_len, base_rot, has_glb, rng)
+	# North Wall (z = -68.0, left & right wings connecting cleanly to Zone 02 Exit Gate)
+	_spawn_wall_line(Vector3(-68.0, 0.0, -68.0), Vector3(-11.0, 0.0, -68.0), step_len, base_rot, has_glb, rng)
+	_spawn_wall_line(Vector3(11.0, 0.0, -68.0), Vector3(68.0, 0.0, -68.0), step_len, base_rot, has_glb, rng)
+	# West Wall (x = -72.0, z from -64 to +66)
+	_spawn_wall_line(Vector3(-72.0, 0.0, -64.0), Vector3(-72.0, 0.0, 66.0), step_len, base_rot + 90.0, has_glb, rng)
+	# East Wall (x = +72.0, z from -64 to +66)
+	_spawn_wall_line(Vector3(72.0, 0.0, -64.0), Vector3(72.0, 0.0, 66.0), step_len, base_rot + 90.0, has_glb, rng)
+
+func _spawn_wall_line(start_pos: Vector3, end_pos: Vector3, step_len: float, wall_rot_deg: float, has_glb: bool, rng: RandomNumberGenerator) -> void:
+	var total_dist := start_pos.distance_to(end_pos)
+	var count := maxi(2, int(ceil(total_dist / step_len)) + 1)
+	for i in range(count):
+		var t := float(i) / float(maxi(1, count - 1))
+		var pos := start_pos.lerp(end_pos, t)
+
+		var seg := Node3D.new()
+		seg.position = pos
+		var flip := 180.0 if (i % 2 == 1) else 0.0
+		seg.rotation_degrees.y = wall_rot_deg + flip + rng.randf_range(-4.0, 4.0)
+		var sc := rng.randf_range(0.94, 1.08)
+		seg.scale = Vector3(sc, rng.randf_range(0.92, 1.15), sc)
+		add_child(seg)
+		LODManager.register_lod_node(seg, 115.0)
+
+		if has_glb:
+			var model := AssetManager.instantiate_cached_glb("prop_rock_wall", 10.5)
+			if model != null:
+				seg.add_child(model)
+		else:
+			var fallback := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(step_len + 0.5, 4.4, 2.2)
+			fallback.mesh = bm
+			fallback.material_override = _mat_stone
+			fallback.position = Vector3(0.0, 2.2, 0.0)
+			seg.add_child(fallback)
 
 func _add_static_box(pos: Vector3, size: Vector3, mat: Material, lod_dist: float = 0.0) -> void:
 	var sb := StaticBody3D.new()

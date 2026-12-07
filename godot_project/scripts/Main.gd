@@ -29,9 +29,9 @@ func _on_start_game() -> void:
 	_hud.show_loading("Checking Cloudinary 3D Assets...", 0.15)
 	AssetManager.sync_cloudinary_assets()
 
-	# Wait cleanly until remote GLB assets finish downloading (or 35s offline timeout)
+	# Wait cleanly until remote GLB assets finish downloading (or 45s offline timeout)
 	var elapsed := 0.0
-	while not _downloads_done and elapsed < 35.0:
+	while not _downloads_done and elapsed < 45.0:
 		await get_tree().create_timer(0.1).timeout
 		elapsed += 0.1
 

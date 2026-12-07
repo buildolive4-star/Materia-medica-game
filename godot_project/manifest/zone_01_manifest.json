@@ -1,6 +1,6 @@
 {
   "zone_id": "LEVEL_01_CHAPTER_01_ZONE_01_VILLAGE",
-  "manifest_version": 3,
+  "manifest_version": 5,
   "cloudinary_base_folder": "MATERIA_MEDICA/LEVEL_01/CHAPTER_01/ZONE_01",
   "assets": [
     {
@@ -50,6 +50,38 @@
       "target_width_m": 1.35,
       "version": 1,
       "url": "https://res.cloudinary.com/qv3ejner/image/upload/v1796660186/broomend_of_crichie_pictish_symbol_stone-reduced-reduced.glb"
+    },
+    {
+      "id": "prop_rock_wall",
+      "category": "ENVIRONMENT",
+      "target_node": "RockBoundaryWall",
+      "target_width_m": 10.5,
+      "version": 1,
+      "url": "https://res.cloudinary.com/qv3ejner/image/upload/v1796663141/rock_wall_retopo-reduced.glb"
+    },
+    {
+      "id": "prop_medieval_cart",
+      "category": "PROPS",
+      "target_node": "MedievalWoodenCart",
+      "target_width_m": 3.4,
+      "version": 1,
+      "url": "https://res.cloudinary.com/qv3ejner/image/upload/v1796661091/medieval_wooden_cart-reduced.glb"
+    },
+    {
+      "id": "prop_hand_cart",
+      "category": "PROPS",
+      "target_node": "AnimatedHandCart",
+      "target_width_m": 3.2,
+      "version": 1,
+      "url": "https://res.cloudinary.com/qv3ejner/image/upload/v1796661465/hand_cart-reduced.glb"
+    },
+    {
+      "id": "npc_cow",
+      "category": "CHARACTERS",
+      "target_node": "VillageCow",
+      "target_width_m": 2.35,
+      "version": 1,
+      "url": "https://res.cloudinary.com/qv3ejner/image/upload/v1796661513/cow-reduced.glb"
     },
     {
       "id": "aryaveer_hero",

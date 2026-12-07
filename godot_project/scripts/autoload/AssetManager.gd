@@ -168,9 +168,9 @@ func _normalize_and_optimize_template(scene: Node3D, desired_width: float, asset
 	for mi in meshes:
 		if mi.mesh == null:
 			continue
-		# Mobile optimization: small detail meshes & roadside props skip heavy shadow passes
+		# Mobile optimization: tiny meshes, roadside stones & perimeter rock walls skip heavy shadow passes
 		var aabb_local := mi.mesh.get_aabb()
-		if aabb_local.size.length() < 1.2 or asset_id.begins_with("prop_"):
+		if aabb_local.size.length() < 1.2 or asset_id == "prop_road_stone" or asset_id == "prop_rock_wall":
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var world_xf := _relative_transform(mi, wrapper)
 		var transformed := _transform_aabb(aabb_local, world_xf)
@@ -194,6 +194,27 @@ func _normalize_and_optimize_template(scene: Node3D, desired_width: float, asset
 		_template_sizes[asset_id] = combined_aabb.size * scale_factor
 
 	return wrapper
+
+func play_embedded_animations(root_node: Node, speed_scale: float = 1.0) -> Array[AnimationPlayer]:
+	var players: Array[AnimationPlayer] = []
+	_find_animation_players(root_node, players)
+	for ap in players:
+		var anim_list := ap.get_animation_list()
+		if anim_list.is_empty():
+			continue
+		var anim_name := anim_list[0]
+		var anim := ap.get_animation(anim_name)
+		if anim != null:
+			anim.loop_mode = Animation.LOOP_LINEAR
+		ap.speed_scale = speed_scale
+		ap.play(anim_name)
+	return players
+
+func _find_animation_players(node: Node, out: Array[AnimationPlayer]) -> void:
+	if node is AnimationPlayer:
+		out.append(node)
+	for child in node.get_children():
+		_find_animation_players(child, out)
 
 func _collect_meshes(node: Node, out: Array[MeshInstance3D]) -> void:
 	if node is MeshInstance3D:

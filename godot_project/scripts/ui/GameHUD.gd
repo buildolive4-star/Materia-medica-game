@@ -397,18 +397,28 @@ func _build_modals() -> void:
 func _build_loading_screen() -> void:
 	_loading_screen = ColorRect.new()
 	_loading_screen.theme = _ui_theme
-	_loading_screen.color = Color(0.08, 0.17, 0.14, 1.0)
+	_loading_screen.color = Color(0.03, 0.06, 0.14, 1.0)
 	_loading_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_loading_screen.visible = false
 	add_child(_loading_screen)
 
 	var vb := VBoxContainer.new()
-	vb.anchor_left = 0.2
-	vb.anchor_right = 0.8
-	vb.anchor_top = 0.4
-	vb.anchor_bottom = 0.6
-	vb.add_theme_constant_override("separation", 14)
+	vb.anchor_left = 0.18
+	vb.anchor_right = 0.82
+	vb.anchor_top = 0.22
+	vb.anchor_bottom = 0.78
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 16)
 	_loading_screen.add_child(vb)
+
+	var logo_tex := load("res://assets/mindverse_logo.png")
+	if logo_tex != null:
+		var logo_rect := TextureRect.new()
+		logo_rect.texture = logo_tex
+		logo_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		logo_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		logo_rect.custom_minimum_size = Vector2(150, 150)
+		vb.add_child(logo_rect)
 
 	_loading_label = Label.new()
 	_loading_label.text = "Loading Zone 01 – Ancient Village..."
@@ -423,40 +433,49 @@ func _build_loading_screen() -> void:
 func _build_main_menu() -> void:
 	_main_menu = ColorRect.new()
 	_main_menu.theme = _ui_theme
-	_main_menu.color = Color(0.09, 0.19, 0.15, 1.0)
+	_main_menu.color = Color(0.04, 0.07, 0.15, 1.0)
 	_main_menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_main_menu)
 
 	var card := PanelContainer.new()
-	card.anchor_left = 0.16
-	card.anchor_right = 0.84
-	card.anchor_top = 0.14
-	card.anchor_bottom = 0.86
+	card.anchor_left = 0.14
+	card.anchor_right = 0.86
+	card.anchor_top = 0.08
+	card.anchor_bottom = 0.92
 	_main_menu.add_child(card)
 
 	var vb := VBoxContainer.new()
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 18)
+	vb.add_theme_constant_override("separation", 12)
 	card.add_child(vb)
 
+	var menu_logo := load("res://assets/mindverse_logo.png")
+	if menu_logo != null:
+		var logo := TextureRect.new()
+		logo.texture = menu_logo
+		logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		logo.custom_minimum_size = Vector2(140, 140)
+		vb.add_child(logo)
+
 	var title := Label.new()
-	title.text = "MATERIA MEDICA\nTHE LEGEND OF REMEDIES"
+	title.text = "MINDVERSE"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 32)
+	title.add_theme_font_size_override("font_size", 34)
 	title.modulate = Color(0.95, 0.80, 0.35)
 	vb.add_child(title)
 
 	var sub := Label.new()
-	sub.text = "Level 01: Aconitum Napellus · Chapter 01 · Zone 01: Ancient Village"
+	sub.text = "Materia Medica · Level 01: Aconitum Napellus · Zone 01: Ancient Village"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	sub.add_theme_font_size_override("font_size", 20)
+	sub.add_theme_font_size_override("font_size", 18)
 	vb.add_child(sub)
 
 	var play_btn := Button.new()
 	play_btn.text = "ENTER ANCIENT VILLAGE (PLAY)"
-	play_btn.custom_minimum_size = Vector2(0, 68)
-	play_btn.add_theme_font_size_override("font_size", 22)
+	play_btn.custom_minimum_size = Vector2(0, 62)
+	play_btn.add_theme_font_size_override("font_size", 21)
 	play_btn.pressed.connect(func():
 		AudioManager.play_sfx("ui_click", -8.0)
 		start_game_requested.emit())

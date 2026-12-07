@@ -77,20 +77,20 @@ jobs:
         run: |
           mkdir -p build
           godot --headless --path godot_project --editor --quit || true
-          godot --headless --path godot_project --export-debug "Android" ../build/MateriaMedica_Zone01.apk
-          ls -lh build/MateriaMedica_Zone01.apk
+          godot --headless --path godot_project --export-debug "Android" ../build/MindVerse_Zone01.apk
+          ls -lh build/MindVerse_Zone01.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MateriaMedica_Zone01_APK
-          path: build/MateriaMedica_Zone01.apk
+          name: MindVerse_Zone01_APK
+          path: build/MindVerse_Zone01.apk
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: zone01-v${{ github.run_number }}
-          name: "Zone 01 Build #${{ github.run_number }}"
-          files: build/MateriaMedica_Zone01.apk
+          name: "MindVerse Zone 01 Build #${{ github.run_number }}"
+          files: build/MindVerse_Zone01.apk
           draft: false
           prerelease: true

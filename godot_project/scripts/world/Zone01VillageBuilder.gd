@@ -2,6 +2,8 @@ extends Node3D
 
 signal dialogue_triggered(npc_name: String, role: String, lines: Array[String], callback: Callable)
 signal status_toast(message: String)
+signal build_progress(message: String, progress: float)
+signal world_build_completed
 
 const AryaveerScript = preload("res://scripts/player/AryaveerController.gd")
 const NpcScript = preload("res://scripts/npc/NpcController.gd")
@@ -22,16 +24,37 @@ var _mat_road: ShaderMaterial
 var _mat_water: ShaderMaterial
 
 func _ready() -> void:
+	call_deferred("_build_world_async")
+
+func _build_world_async() -> void:
+	build_progress.emit("Sculpting Ancient Village Terrain...", 0.88)
 	_init_materials()
 	_build_environment()
 	_build_terrain_and_roads()
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+
+	build_progress.emit("Placing Village Houses & Temple...", 0.92)
 	_build_landmarks_and_houses()
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+
+	build_progress.emit("Planting Trees & Animated Fields...", 0.96)
 	_build_trees_rocks_lamps()
+	_build_animated_yard_grass()
 	_build_mission_triggers()
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+
+	build_progress.emit("Awakening Villagers & Hero...", 0.99)
 	_build_npcs()
 	_spawn_aryaveer()
 	_build_carts_and_cows()
 	AudioManager.start_village_ambience()
+	world_build_completed.emit()
 
 func _init_materials() -> void:
 	_mat_stone = _mat(Color(0.49, 0.44, 0.37), 0.05, 0.88)
@@ -179,7 +202,6 @@ func _build_terrain_and_roads() -> void:
 	add_child(pond)
 
 	_scatter_ground_details()
-	_build_animated_yard_grass()
 
 func _scatter_ground_details() -> void:
 	var rng := RandomNumberGenerator.new()
@@ -483,7 +505,7 @@ func _build_trees_rocks_lamps() -> void:
 		tree.rotation_degrees.y = td["rot"]
 		tree.scale = Vector3.ONE * float(td["scale"])
 		add_child(tree)
-		LODManager.register_lod_node(tree, 100.0)
+		LODManager.register_lod_node(tree, 100.0, true)
 
 		var glb_tree := AssetManager.instantiate_cached_glb(str(td["id"]))
 		if glb_tree != null:
@@ -575,7 +597,7 @@ func _build_trees_rocks_lamps() -> void:
 		post.add_child(lantern_glass)
 
 func _build_animated_yard_grass() -> void:
-	# 38 Animated Yard Grass patches placed across meadows & temple/pond banks with LOD culling
+	# 20 lush Animated Yard Grass patches placed across meadows & temple/pond banks with LOD animation culling
 	var occupied_centers := [
 		Vector2(0, -44), Vector2(-17, -43), Vector2(-28, -14), Vector2(30, 8), Vector2(24, -24),
 		Vector2(-18, 40), Vector2(18, 40), Vector2(-19, 18), Vector2(19, 18),
@@ -587,17 +609,16 @@ func _build_animated_yard_grass() -> void:
 	rng.seed = 404
 	var placed := 0
 	var tries := 0
-	while placed < 38 and tries < 400:
+	while placed < 20 and tries < 320:
 		tries += 1
-		var gx := rng.randf_range(-62.0, 62.0)
-		var gz := rng.randf_range(-60.0, 60.0)
-		# Keep roads & central plaza clean
+		var gx := rng.randf_range(-60.0, 60.0)
+		var gz := rng.randf_range(-58.0, 58.0)
 		if abs(gx) < 5.0 or (abs(gz + 6.0) < 4.5 and abs(gx) < 44.0) or (abs(gx) < 10.5 and abs(gz) < 10.5):
 			continue
 		var too_close := false
 		var p2 := Vector2(gx, gz)
 		for oc in occupied_centers:
-			if p2.distance_to(oc) < 8.5:
+			if p2.distance_to(oc) < 8.8:
 				too_close = true
 				break
 		if too_close:
@@ -608,11 +629,11 @@ func _build_animated_yard_grass() -> void:
 			break
 		grass_node.position = Vector3(gx, 0.0, gz)
 		grass_node.rotation_degrees.y = rng.randf_range(0.0, 360.0)
-		var gs := rng.randf_range(0.88, 1.38)
-		grass_node.scale = Vector3(gs, gs * rng.randf_range(0.9, 1.2), gs)
+		var gs := rng.randf_range(1.05, 1.48)
+		grass_node.scale = Vector3(gs, gs * rng.randf_range(0.95, 1.25), gs)
 		add_child(grass_node)
 		AssetManager.play_embedded_animations(grass_node, rng.randf_range(0.85, 1.20))
-		LODManager.register_lod_node(grass_node, 52.0)
+		LODManager.register_lod_node(grass_node, 45.0, true)
 		placed += 1
 
 func _build_mission_triggers() -> void:

@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/ic_materia_emblem_1796652308339"
+        android:drawable="@drawable/ic_mindverse_logo"
         android:gravity="center" />
 </layer-list>

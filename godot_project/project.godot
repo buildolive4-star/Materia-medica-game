@@ -6,11 +6,11 @@ config_version=5
 
 [application]
 
-config/name="Materia Medica: Legend of Remedies"
-config/description="Level 01 - Aconitum Napellus | Chapter 01 | Zone 01 - Ancient Village"
+config/name="MindVerse"
+config/description="MindVerse – Materia Medica Level 01 | Chapter 01 | Zone 01 - Ancient Village"
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
-config/icon="res://icon.svg"
+config/icon="res://icon.png"
 
 [autoload]
 

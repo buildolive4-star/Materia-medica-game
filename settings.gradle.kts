@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Materia Medica"
+rootProject.name = "MindVerse"
 
 include(":app")

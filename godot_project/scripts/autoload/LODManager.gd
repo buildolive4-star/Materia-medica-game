@@ -7,8 +7,8 @@ var _check_timer: float = 0.0
 func register_player(player: Node3D) -> void:
 	_player_node = player
 
-func register_lod_node(node: Node3D, max_distance: float = 90.0) -> void:
-	_tracked.append({"node": node, "max_dist": max_distance})
+func register_lod_node(node: Node3D, max_distance: float = 90.0, pause_when_hidden: bool = false) -> void:
+	_tracked.append({"node": node, "max_dist": max_distance, "pause": pause_when_hidden})
 
 func clear_registered() -> void:
 	_tracked.clear()
@@ -32,4 +32,8 @@ func _process(delta: float) -> void:
 			continue
 		var limit: float = float(entry["max_dist"]) * scale_factor
 		var dist := p_pos.distance_to(n.global_position)
-		n.visible = dist <= limit
+		var is_vis := dist <= limit
+		if n.visible != is_vis:
+			n.visible = is_vis
+			if bool(entry["pause"]):
+				n.process_mode = Node.PROCESS_MODE_INHERIT if is_vis else Node.PROCESS_MODE_DISABLED

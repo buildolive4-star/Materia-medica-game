@@ -5,11 +5,14 @@ const CACHE_DIR := "user://assets_cache"
 const CACHE_INDEX_PATH := "user://assets_cache/index.json"
 
 signal manifest_ready(asset_count: int)
+signal download_progress(ready_count: int, total_remote: int, asset_id: String)
 signal asset_downloaded(asset_id: String, local_path: String)
 signal all_downloads_finished(ready_count: int, total_remote: int)
 
 var _manifest: Dictionary = {}
 var _cache_index: Dictionary = {}
+var _parsed_templates: Dictionary = {}
+var _template_sizes: Dictionary = {}
 var _pending_queue: Array = []
 var _downloading: bool = false
 var _remote_total: int = 0
@@ -53,6 +56,12 @@ func get_asset_entries() -> Array:
 	var raw = _manifest.get("assets", [])
 	return raw if typeof(raw) == TYPE_ARRAY else []
 
+func _get_manifest_entry(asset_id: String) -> Dictionary:
+	for item in get_asset_entries():
+		if typeof(item) == TYPE_DICTIONARY and str(item.get("id", "")) == asset_id:
+			return item
+	return {}
+
 func sync_cloudinary_assets() -> void:
 	_pending_queue.clear()
 	_remote_total = 0
@@ -71,6 +80,7 @@ func sync_cloudinary_assets() -> void:
 		if FileAccess.file_exists(local_path) and int(_cache_index.get(asset_id, 0)) == ver:
 			_remote_ready += 1
 			asset_downloaded.emit(asset_id, local_path)
+			download_progress.emit(_remote_ready, _remote_total, asset_id)
 		else:
 			_pending_queue.append(item)
 
@@ -94,6 +104,7 @@ func _process_next_download() -> void:
 	var local_path := "%s/%s_v%d.glb" % [CACHE_DIR, asset_id, ver]
 
 	var req := HTTPRequest.new()
+	req.timeout = 15.0
 	add_child(req)
 	req.download_file = local_path
 	req.request_completed.connect(func(result: int, code: int, _h: PackedStringArray, _b: PackedByteArray):
@@ -103,12 +114,21 @@ func _process_next_download() -> void:
 			_remote_ready += 1
 			asset_downloaded.emit(asset_id, local_path)
 		else:
+			if FileAccess.file_exists(local_path):
+				DirAccess.remove_absolute(local_path)
 			push_warning("AssetManager: Failed to download %s (code %d)" % [asset_id, code])
+		download_progress.emit(_remote_ready, _remote_total, asset_id)
 		_process_next_download()
 	)
 	req.request(url)
 
-func instantiate_cached_glb(asset_id: String) -> Node3D:
+## Parses GLB once into an in-memory normalized template, then returns lightweight duplicates for zero-lag reuse
+func instantiate_cached_glb(asset_id: String, target_width_m: float = 0.0) -> Node3D:
+	if _parsed_templates.has(asset_id):
+		var cached: Node3D = _parsed_templates[asset_id]
+		if is_instance_valid(cached):
+			return cached.duplicate() as Node3D
+
 	if not _cache_index.has(asset_id):
 		return null
 	var ver := int(_cache_index[asset_id])
@@ -122,5 +142,82 @@ func instantiate_cached_glb(asset_id: String) -> Node3D:
 	if err != OK:
 		push_warning("AssetManager: GLTF parse error for %s" % asset_id)
 		return null
-	var scene := gltf.generate_scene(state)
-	return scene as Node3D
+	var scene := gltf.generate_scene(state) as Node3D
+	if scene == null:
+		return null
+
+	var entry := _get_manifest_entry(asset_id)
+	var desired_w := target_width_m if target_width_m > 0.0 else float(entry.get("target_width_m", 0.0))
+	var wrapper := _normalize_and_optimize_template(scene, desired_w, asset_id)
+	_parsed_templates[asset_id] = wrapper
+	return wrapper.duplicate() as Node3D
+
+func get_cached_bounds_size(asset_id: String) -> Vector3:
+	return _template_sizes.get(asset_id, Vector3(6.5, 3.8, 6.0))
+
+func _normalize_and_optimize_template(scene: Node3D, desired_width: float, asset_id: String) -> Node3D:
+	var wrapper := Node3D.new()
+	wrapper.name = asset_id
+	wrapper.add_child(scene)
+
+	var meshes: Array[MeshInstance3D] = []
+	_collect_meshes(scene, meshes)
+
+	var combined_aabb := AABB()
+	var has_bounds := false
+	for mi in meshes:
+		if mi.mesh == null:
+			continue
+		# Mobile optimization: small detail meshes skip shadow casting to keep FPS high
+		var aabb_local := mi.mesh.get_aabb()
+		if aabb_local.size.length() < 0.8:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var world_xf := _relative_transform(mi, wrapper)
+		var transformed := _transform_aabb(aabb_local, world_xf)
+		if not has_bounds:
+			combined_aabb = transformed
+			has_bounds = true
+		else:
+			combined_aabb = combined_aabb.merge(transformed)
+
+	if has_bounds:
+		var max_horiz := maxf(combined_aabb.size.x, combined_aabb.size.z)
+		var scale_factor := 1.0
+		if desired_width > 0.0 and max_horiz > 0.01:
+			scale_factor = desired_width / max_horiz
+		scene.scale = Vector3.ONE * scale_factor
+
+		var scaled_min_y := combined_aabb.position.y * scale_factor
+		var center_x := (combined_aabb.position.x + combined_aabb.size.x * 0.5) * scale_factor
+		var center_z := (combined_aabb.position.z + combined_aabb.size.z * 0.5) * scale_factor
+		scene.position = Vector3(-center_x, -scaled_min_y, -center_z)
+		_template_sizes[asset_id] = combined_aabb.size * scale_factor
+
+	return wrapper
+
+func _collect_meshes(node: Node, out: Array[MeshInstance3D]) -> void:
+	if node is MeshInstance3D:
+		out.append(node)
+	for child in node.get_children():
+		_collect_meshes(child, out)
+
+func _relative_transform(node: Node3D, ancestor: Node3D) -> Transform3D:
+	var xf := Transform3D.IDENTITY
+	var cur: Node = node
+	while cur != null and cur != ancestor:
+		if cur is Node3D:
+			xf = (cur as Node3D).transform * xf
+		cur = cur.get_parent()
+	return xf
+
+func _transform_aabb(aabb: AABB, xf: Transform3D) -> AABB:
+	var p := aabb.position
+	var s := aabb.size
+	var corners := [
+		p, p + Vector3(s.x, 0, 0), p + Vector3(0, s.y, 0), p + Vector3(0, 0, s.z),
+		p + Vector3(s.x, s.y, 0), p + Vector3(s.x, 0, s.z), p + Vector3(0, s.y, s.z), p + s
+	]
+	var res := AABB(xf * corners[0], Vector3.ZERO)
+	for i in range(1, corners.size()):
+		res = res.expand(xf * corners[i])
+	return res

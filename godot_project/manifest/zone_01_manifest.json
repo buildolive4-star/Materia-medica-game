@@ -1,15 +1,30 @@
 {
   "zone_id": "LEVEL_01_CHAPTER_01_ZONE_01_VILLAGE",
-  "manifest_version": 1,
+  "manifest_version": 2,
   "cloudinary_base_folder": "MATERIA_MEDICA/LEVEL_01/CHAPTER_01/ZONE_01",
   "assets": [
+    {
+      "id": "building_house_abandoned",
+      "category": "BUILDINGS",
+      "target_node": "HouseAbandoned",
+      "target_width_m": 7.0,
+      "version": 1,
+      "url": "https://res.cloudinary.com/qv3ejner/image/upload/v1796657928/abandoned_house-reduced.glb"
+    },
+    {
+      "id": "building_house_adobe",
+      "category": "BUILDINGS",
+      "target_node": "HouseAdobe",
+      "target_width_m": 7.2,
+      "version": 1,
+      "url": "https://res.cloudinary.com/qv3ejner/image/upload/v1796658074/stylized_adobe_house__tier_i-reduced-reduced.glb"
+    },
     {
       "id": "aryaveer_hero",
       "category": "CHARACTERS",
       "target_node": "AryaveerVisual",
       "version": 1,
-      "url": "",
-      "notes": "Paste Cloudinary .glb direct secure_url here"
+      "url": ""
     },
     {
       "id": "npc_rishi_vedant",
@@ -71,13 +86,6 @@
       "id": "building_village_gate",
       "category": "BUILDINGS",
       "target_node": "MainGateAnchor",
-      "version": 1,
-      "url": ""
-    },
-    {
-      "id": "building_house_variant_a",
-      "category": "BUILDINGS",
-      "target_node": "HouseAnchor",
       "version": 1,
       "url": ""
     },

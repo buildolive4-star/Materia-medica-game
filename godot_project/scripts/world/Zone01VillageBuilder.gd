@@ -275,16 +275,16 @@ func _build_landmarks_and_houses() -> void:
 	# 6. Knowledge House (24, 0, -24)
 	_build_structure(Vector3(24, 0, -24), Vector3(8, 4.5, 8), "Knowledge House", "building_knowledge_house", Color(0.28, 0.38, 0.68))
 
-	# 7. Five Village Houses
-	var house_positions := [
-		Vector3(-28, 0, 22),
-		Vector3(-38, 0, 4),
-		Vector3(28, 0, 30),
-		Vector3(42, 0, -12),
-		Vector3(-22, 0, -38)
+	# 7. Five Village Houses (3 Stylized Adobe + 2 Abandoned Outskirts, rotated toward village roads)
+	var house_defs := [
+		{"pos": Vector3(-26, 0, 22), "rot_y": 90.0, "title": "Villager Adobe Home 1", "id": "building_house_adobe"},
+		{"pos": Vector3(-38, 0, 6), "rot_y": 180.0, "title": "Old Weathered House 1", "id": "building_house_abandoned"},
+		{"pos": Vector3(26, 0, 28), "rot_y": -90.0, "title": "Villager Adobe Home 2", "id": "building_house_adobe"},
+		{"pos": Vector3(42, 0, -14), "rot_y": 180.0, "title": "Villager Adobe Home 3", "id": "building_house_adobe"},
+		{"pos": Vector3(-22, 0, -36), "rot_y": 90.0, "title": "Old Weathered House 2", "id": "building_house_abandoned"}
 	]
-	for i in range(house_positions.size()):
-		_build_structure(house_positions[i], Vector3(6.5, 3.4, 6.0), "Village House %d" % (i + 1), "building_house_variant_a", _mat_roof.albedo_color)
+	for h in house_defs:
+		_build_structure(h["pos"], Vector3(6.8, 3.6, 6.2), h["title"], h["id"], _mat_roof.albedo_color, h["rot_y"])
 
 	# 8. Eight Stone Pillars around Village Square & Temple approach
 	var pillar_coords := [
@@ -347,20 +347,43 @@ func _build_temple(pos: Vector3) -> void:
 	bell_mesh.material_override = _mat_gold
 	bell_node.add_child(bell_mesh)
 
-func _build_structure(pos: Vector3, size: Vector3, title: String, asset_id: String, roof_col: Color) -> void:
+func _build_structure(pos: Vector3, size: Vector3, title: String, asset_id: String, roof_col: Color, rot_y_deg: float = 0.0) -> void:
 	var root := Node3D.new()
 	root.position = pos
+	root.rotation_degrees.y = rot_y_deg
 	add_child(root)
-	LODManager.register_lod_node(root, 115.0)
+	LODManager.register_lod_node(root, 105.0)
 
-	var custom := AssetManager.instantiate_cached_glb(asset_id)
+	var custom := AssetManager.instantiate_cached_glb(asset_id, size.x)
 	if custom != null:
+		custom.position = Vector3(0.0, 0.18, 0.0)
 		root.add_child(custom)
+
+		# Subtle carved stone plinth & matching collision box so player cannot walk through GLB walls
+		var bounds := AssetManager.get_cached_bounds_size(asset_id)
+		var plinth_sb := StaticBody3D.new()
+		plinth_sb.collision_layer = 1
+		root.add_child(plinth_sb)
+
+		var plinth_mi := MeshInstance3D.new()
+		var p_bm := BoxMesh.new()
+		p_bm.size = Vector3(bounds.x + 0.6, 0.22, bounds.z + 0.6)
+		plinth_mi.mesh = p_bm
+		plinth_mi.material_override = _mat_stone
+		plinth_mi.position = Vector3(0.0, 0.09, 0.0)
+		plinth_sb.add_child(plinth_mi)
+
+		var col := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(maxf(bounds.x * 0.88, 3.0), maxf(bounds.y, 3.2), maxf(bounds.z * 0.88, 3.0))
+		col.shape = bs
+		col.position = Vector3(0.0, bs.size.y * 0.5, 0.0)
+		plinth_sb.add_child(col)
 	else:
 		_add_static_box(pos + Vector3(0, size.y * 0.5, 0), size, _mat_plaster)
 		_add_static_box(pos + Vector3(0, size.y + 0.45, 0), Vector3(size.x + 1.1, 0.9, size.z + 1.1), _mat(roof_col, 0.05, 0.78))
 
-	_add_world_label(pos + Vector3(0, size.y + 2.0, 0), title)
+	_add_world_label(pos + Vector3(0, size.y + 2.2, 0), title)
 
 func _build_trees_rocks_lamps() -> void:
 	# 10 Trees

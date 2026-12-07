@@ -179,6 +179,7 @@ func _build_terrain_and_roads() -> void:
 	add_child(pond)
 
 	_scatter_ground_details()
+	_build_animated_yard_grass()
 
 func _scatter_ground_details() -> void:
 	var rng := RandomNumberGenerator.new()
@@ -448,40 +449,81 @@ func _build_structure(pos: Vector3, size: Vector3, title: String, asset_id: Stri
 	_add_world_label(pos + Vector3(0, label_height, 0), title)
 
 func _build_trees_rocks_lamps() -> void:
-	# 10 Trees placed cleanly in open scenic village pockets
-	var tree_coords := [
-		Vector3(-11, 0, -14), Vector3(11, 0, 11), Vector3(-11, 0, 29), Vector3(11, 0, 29),
-		Vector3(-34, 0, -28), Vector3(34, 0, 22), Vector3(-56, 0, 22), Vector3(56, 0, -28),
-		Vector3(-12, 0, -56), Vector3(12, 0, -56)
+	# 24 Scenic Village Trees using Aspen, Willow, and Animated Pink Wind GLBs
+	var tree_placements := [
+		{"pos": Vector3(-9.5, 0, 50), "id": "prop_tree_pink_wind", "rot": 15.0, "scale": 1.05},
+		{"pos": Vector3(9.5, 0, 50), "id": "prop_tree_aspen", "rot": 40.0, "scale": 1.0},
+		{"pos": Vector3(-9.5, 0, 29), "id": "prop_tree_willow", "rot": -30.0, "scale": 1.0},
+		{"pos": Vector3(9.5, 0, 29), "id": "prop_tree_pink_wind", "rot": 110.0, "scale": 0.96},
+		{"pos": Vector3(-10.5, 0, 11), "id": "prop_tree_aspen", "rot": 75.0, "scale": 1.05},
+		{"pos": Vector3(10.5, 0, 11), "id": "prop_tree_willow", "rot": 195.0, "scale": 0.95},
+		{"pos": Vector3(-11.5, 0, -15), "id": "prop_tree_pink_wind", "rot": -55.0, "scale": 1.0},
+		{"pos": Vector3(11.5, 0, -15), "id": "prop_tree_aspen", "rot": 130.0, "scale": 1.05},
+		{"pos": Vector3(-10.5, 0, -28), "id": "prop_tree_willow", "rot": 25.0, "scale": 1.0},
+		{"pos": Vector3(10.5, 0, -28), "id": "prop_tree_pink_wind", "rot": -110.0, "scale": 1.02},
+		{"pos": Vector3(-28, 0, -33), "id": "prop_tree_willow", "rot": 60.0, "scale": 1.08},
+		{"pos": Vector3(-16, 0, -55), "id": "prop_tree_pink_wind", "rot": 145.0, "scale": 1.05},
+		{"pos": Vector3(13, 0, -57), "id": "prop_tree_aspen", "rot": -40.0, "scale": 1.05},
+		{"pos": Vector3(-45, 0, -36), "id": "prop_tree_aspen", "rot": 90.0, "scale": 1.1},
+		{"pos": Vector3(-58, 0, -10), "id": "prop_tree_pink_wind", "rot": 180.0, "scale": 1.05},
+		{"pos": Vector3(-56, 0, 26), "id": "prop_tree_willow", "rot": -75.0, "scale": 1.08},
+		{"pos": Vector3(-40, 0, 48), "id": "prop_tree_aspen", "rot": 20.0, "scale": 1.05},
+		{"pos": Vector3(-28, 0, 56), "id": "prop_tree_pink_wind", "rot": 240.0, "scale": 1.0},
+		{"pos": Vector3(32, 0, 54), "id": "prop_tree_willow", "rot": 35.0, "scale": 1.05},
+		{"pos": Vector3(48, 0, 44), "id": "prop_tree_pink_wind", "rot": -95.0, "scale": 1.08},
+		{"pos": Vector3(58, 0, 12), "id": "prop_tree_aspen", "rot": 160.0, "scale": 1.1},
+		{"pos": Vector3(58, 0, -6), "id": "prop_tree_willow", "rot": -20.0, "scale": 1.05},
+		{"pos": Vector3(34, 0, -36), "id": "prop_tree_pink_wind", "rot": 50.0, "scale": 1.0},
+		{"pos": Vector3(56, 0, -54), "id": "prop_tree_aspen", "rot": 210.0, "scale": 1.12}
 	]
-	for t in tree_coords:
+	for idx in range(tree_placements.size()):
+		var td: Dictionary = tree_placements[idx]
 		var tree := Node3D.new()
-		tree.position = t
+		tree.position = td["pos"]
+		tree.rotation_degrees.y = td["rot"]
+		tree.scale = Vector3.ONE * float(td["scale"])
 		add_child(tree)
-		LODManager.register_lod_node(tree, 95.0)
+		LODManager.register_lod_node(tree, 100.0)
 
-		var trunk := MeshInstance3D.new()
-		var tc := CylinderMesh.new()
-		tc.top_radius = 0.35
-		tc.bottom_radius = 0.55
-		tc.height = 3.8
-		trunk.mesh = tc
-		trunk.material_override = _mat_wood
-		trunk.position = Vector3(0, 1.9, 0)
-		tree.add_child(trunk)
+		var glb_tree := AssetManager.instantiate_cached_glb(str(td["id"]))
+		if glb_tree != null:
+			tree.add_child(glb_tree)
+			AssetManager.play_embedded_animations(glb_tree, 0.85 + 0.1 * float(idx % 4))
+		else:
+			var trunk := MeshInstance3D.new()
+			var tc := CylinderMesh.new()
+			tc.top_radius = 0.35
+			tc.bottom_radius = 0.55
+			tc.height = 3.8
+			trunk.mesh = tc
+			trunk.material_override = _mat_wood
+			trunk.position = Vector3(0, 1.9, 0)
+			tree.add_child(trunk)
 
-		var canopy := MeshInstance3D.new()
-		var cs := SphereMesh.new()
-		cs.radius = 2.6
-		cs.height = 4.0
-		canopy.mesh = cs
-		canopy.material_override = _mat_leaf
-		canopy.position = Vector3(0, 4.6, 0)
-		tree.add_child(canopy)
+			var canopy := MeshInstance3D.new()
+			var cs := SphereMesh.new()
+			cs.radius = 2.6
+			cs.height = 4.0
+			canopy.mesh = cs
+			canopy.material_override = _mat_leaf
+			canopy.position = Vector3(0, 4.6, 0)
+			tree.add_child(canopy)
+
+		# Lightweight trunk collision so player walks around tree trunks cleanly
+		var sb := StaticBody3D.new()
+		sb.collision_layer = 1
+		tree.add_child(sb)
+		var col := CollisionShape3D.new()
+		var cyl := CylinderShape3D.new()
+		cyl.radius = 0.42
+		cyl.height = 3.0
+		col.shape = cyl
+		col.position = Vector3(0, 1.5, 0)
+		sb.add_child(col)
 
 	# 5 Rocks in clear outer meadows
 	var rock_coords := [
-		Vector3(-10, 0.5, 48), Vector3(10, 0.5, 48), Vector3(-56, 0.6, -42),
+		Vector3(-12, 0.5, 56), Vector3(12, 0.5, 56), Vector3(-56, 0.6, -42),
 		Vector3(36, 0.6, 52), Vector3(-56, 0.7, -6)
 	]
 	for r in rock_coords:
@@ -531,6 +573,47 @@ func _build_trees_rocks_lamps() -> void:
 		lantern_glass.material_override = _mat_crystal_glass
 		lantern_glass.position = Vector3(0, 2.75, 0)
 		post.add_child(lantern_glass)
+
+func _build_animated_yard_grass() -> void:
+	# 38 Animated Yard Grass patches placed across meadows & temple/pond banks with LOD culling
+	var occupied_centers := [
+		Vector2(0, -44), Vector2(-17, -43), Vector2(-28, -14), Vector2(30, 8), Vector2(24, -24),
+		Vector2(-18, 40), Vector2(18, 40), Vector2(-19, 18), Vector2(19, 18),
+		Vector2(-44, 10), Vector2(-46, -22), Vector2(-26, 32),
+		Vector2(44, 24), Vector2(46, -18), Vector2(44, -38),
+		Vector2(-34, -48), Vector2(24, -48)
+	]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 404
+	var placed := 0
+	var tries := 0
+	while placed < 38 and tries < 400:
+		tries += 1
+		var gx := rng.randf_range(-62.0, 62.0)
+		var gz := rng.randf_range(-60.0, 60.0)
+		# Keep roads & central plaza clean
+		if abs(gx) < 5.0 or (abs(gz + 6.0) < 4.5 and abs(gx) < 44.0) or (abs(gx) < 10.5 and abs(gz) < 10.5):
+			continue
+		var too_close := false
+		var p2 := Vector2(gx, gz)
+		for oc in occupied_centers:
+			if p2.distance_to(oc) < 8.5:
+				too_close = true
+				break
+		if too_close:
+			continue
+
+		var grass_node := AssetManager.instantiate_cached_glb("prop_yard_grass")
+		if grass_node == null:
+			break
+		grass_node.position = Vector3(gx, 0.0, gz)
+		grass_node.rotation_degrees.y = rng.randf_range(0.0, 360.0)
+		var gs := rng.randf_range(0.88, 1.38)
+		grass_node.scale = Vector3(gs, gs * rng.randf_range(0.9, 1.2), gs)
+		add_child(grass_node)
+		AssetManager.play_embedded_animations(grass_node, rng.randf_range(0.85, 1.20))
+		LODManager.register_lod_node(grass_node, 52.0)
+		placed += 1
 
 func _build_mission_triggers() -> void:
 	# Task 1: Explore Village Square trigger

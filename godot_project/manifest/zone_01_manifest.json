@@ -1,8 +1,16 @@
 {
   "zone_id": "LEVEL_01_CHAPTER_01_ZONE_01_VILLAGE",
-  "manifest_version": 5,
+  "manifest_version": 6,
   "cloudinary_base_folder": "MATERIA_MEDICA/LEVEL_01/CHAPTER_01/ZONE_01",
   "assets": [
+    {
+      "id": "aryaveer_hero",
+      "category": "CHARACTERS",
+      "target_node": "AryaveerVisual",
+      "target_height_m": 1.85,
+      "version": 1,
+      "url": "https://res.cloudinary.com/qv3ejner/image/upload/v1796663952/anime_student_character_3d_model_Clone1.glb"
+    },
     {
       "id": "building_house_abandoned",
       "category": "BUILDINGS",
@@ -84,11 +92,36 @@
       "url": "https://res.cloudinary.com/qv3ejner/image/upload/v1796661513/cow-reduced.glb"
     },
     {
-      "id": "aryaveer_hero",
-      "category": "CHARACTERS",
-      "target_node": "AryaveerVisual",
+      "id": "prop_tree_aspen",
+      "category": "TREES",
+      "target_node": "TreeAspen",
+      "target_height_m": 7.6,
       "version": 1,
-      "url": ""
+      "url": "https://res.cloudinary.com/qv3ejner/image/upload/v1796663105/tree_aspen-reduced.glb"
+    },
+    {
+      "id": "prop_tree_willow",
+      "category": "TREES",
+      "target_node": "TreeWillow",
+      "target_height_m": 8.4,
+      "version": 1,
+      "url": "https://res.cloudinary.com/qv3ejner/image/upload/v1796663159/willow_tree.glb"
+    },
+    {
+      "id": "prop_tree_pink_wind",
+      "category": "TREES",
+      "target_node": "TreePinkWind",
+      "target_height_m": 7.8,
+      "version": 1,
+      "url": "https://res.cloudinary.com/qv3ejner/image/upload/v1796663171/laying_under_a_tree_with_pink_leaves_and_wind.glb"
+    },
+    {
+      "id": "prop_yard_grass",
+      "category": "PROPS",
+      "target_node": "AnimatedYardGrass",
+      "target_width_m": 2.6,
+      "version": 1,
+      "url": "https://res.cloudinary.com/qv3ejner/image/upload/v1796663171/yard_grass-reduced.glb"
     },
     {
       "id": "npc_rishi_vedant",

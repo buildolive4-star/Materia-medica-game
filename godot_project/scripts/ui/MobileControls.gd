@@ -9,7 +9,7 @@ var _joy_touch_index: int = -1
 var _look_touch_index: int = -1
 var _joy_center: Vector2 = Vector2.ZERO
 var _joy_knob: Vector2 = Vector2.ZERO
-var _joy_radius: float = 76.0
+var _joy_radius: float = 82.0
 var _interact_btn: Button
 var _jump_btn: Button
 var _look_hint: Label
@@ -31,10 +31,10 @@ func _build_action_buttons() -> void:
 
 	_jump_btn = Button.new()
 	_jump_btn.text = "JUMP"
-	_jump_btn.custom_minimum_size = Vector2(112, 112)
+	_jump_btn.custom_minimum_size = Vector2(114, 114)
 	_jump_btn.set_anchors_preset(PRESET_BOTTOM_RIGHT)
-	_jump_btn.offset_left = -142
-	_jump_btn.offset_top = -146
+	_jump_btn.offset_left = -144
+	_jump_btn.offset_top = -148
 	_jump_btn.offset_right = -30
 	_jump_btn.offset_bottom = -34
 	_jump_btn.add_theme_font_size_override("font_size", 22)
@@ -55,10 +55,10 @@ func _build_action_buttons() -> void:
 	_interact_btn.visible = false
 	_interact_btn.custom_minimum_size = Vector2(230, 62)
 	_interact_btn.set_anchors_preset(PRESET_BOTTOM_RIGHT)
-	_interact_btn.offset_left = -388
-	_interact_btn.offset_top = -122
-	_interact_btn.offset_right = -158
-	_interact_btn.offset_bottom = -60
+	_interact_btn.offset_left = -392
+	_interact_btn.offset_top = -124
+	_interact_btn.offset_right = -162
+	_interact_btn.offset_bottom = -62
 	_interact_btn.add_theme_font_size_override("font_size", 19)
 	_interact_btn.add_theme_color_override("font_color", Color(0.06, 0.12, 0.09))
 	_interact_btn.add_theme_stylebox_override("normal", interact_style)
@@ -67,9 +67,9 @@ func _build_action_buttons() -> void:
 	add_child(_interact_btn)
 
 	_look_hint = Label.new()
-	_look_hint.text = "Swipe right side to rotate camera"
+	_look_hint.text = "Swipe right side gently to rotate camera"
 	_look_hint.set_anchors_preset(PRESET_BOTTOM_RIGHT)
-	_look_hint.offset_left = -360
+	_look_hint.offset_left = -380
 	_look_hint.offset_top = -34
 	_look_hint.offset_right = -28
 	_look_hint.offset_bottom = -8
@@ -85,6 +85,27 @@ func set_interact_prompt(prompt: String) -> void:
 		_interact_btn.text = prompt
 		_interact_btn.visible = true
 
+func _get_default_base() -> Vector2:
+	return Vector2(140.0, get_viewport_rect().size.y - 134.0)
+
+func _filter_joystick_vector(raw_norm: Vector2) -> Vector2:
+	var mag := raw_norm.length()
+	if mag < 0.16:
+		return Vector2.ZERO
+	var rescaled_mag := clampf((mag - 0.16) / 0.84, 0.0, 1.0)
+	var v := raw_norm.normalized() * rescaled_mag
+
+	# Forward/backward straight-axis stabilization cone:
+	# prevents accidental left/right turning when pushing forward with a thumb
+	if abs(v.y) > 0.35:
+		var ratio := abs(v.x) / maxf(0.001, abs(v.y))
+		if ratio < 0.28:
+			v.x = 0.0
+		elif ratio < 0.55:
+			var t := (ratio - 0.28) / 0.27
+			v.x *= t
+	return v.limit_length(1.0)
+
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
@@ -95,8 +116,16 @@ func _input(event: InputEvent) -> void:
 		if touch.pressed:
 			if touch.position.x < half_w and _joy_touch_index == -1:
 				_joy_touch_index = touch.index
-				_joy_center = touch.position
-				_joy_knob = touch.position
+				var default_base := _get_default_base()
+				if touch.position.distance_to(default_base) <= 128.0:
+					_joy_center = default_base
+					var offset := (touch.position - _joy_center).limit_length(_joy_radius)
+					_joy_knob = _joy_center + offset
+					move_changed.emit(_filter_joystick_vector(offset / _joy_radius))
+				else:
+					_joy_center = touch.position
+					_joy_knob = touch.position
+					move_changed.emit(Vector2.ZERO)
 				queue_redraw()
 			elif touch.position.x >= half_w and _look_touch_index == -1:
 				if not _is_over_button(touch.position):
@@ -116,8 +145,7 @@ func _input(event: InputEvent) -> void:
 			if offset.length() > _joy_radius:
 				offset = offset.normalized() * _joy_radius
 			_joy_knob = _joy_center + offset
-			var norm := offset / _joy_radius
-			move_changed.emit(Vector2(norm.x, norm.y))
+			move_changed.emit(_filter_joystick_vector(offset / _joy_radius))
 			queue_redraw()
 		elif drag.index == _look_touch_index:
 			if is_instance_valid(_look_hint) and _look_hint.visible:
@@ -132,12 +160,15 @@ func _is_over_button(pos: Vector2) -> bool:
 	return false
 
 func _draw() -> void:
-	var default_base := Vector2(132.0, get_viewport_rect().size.y - 128.0)
-	if _joy_touch_index == -1:
-		draw_circle(default_base, _joy_radius, Color(0.08, 0.18, 0.14, 0.42))
-		draw_arc(default_base, _joy_radius, 0.0, TAU, 36, Color(0.92, 0.76, 0.35, 0.72), 3.0)
-		draw_circle(default_base, 30.0, Color(0.92, 0.76, 0.35, 0.75))
-	else:
-		draw_circle(_joy_center, _joy_radius, Color(0.08, 0.18, 0.14, 0.55))
-		draw_arc(_joy_center, _joy_radius, 0.0, TAU, 36, Color(0.96, 0.82, 0.40, 0.95), 3.5)
-		draw_circle(_joy_knob, 32.0, Color(0.96, 0.82, 0.40, 0.95))
+	var default_base := _get_default_base()
+	var center := default_base if _joy_touch_index == -1 else _joy_center
+	var knob := default_base if _joy_touch_index == -1 else _joy_knob
+	var ring_col := Color(0.92, 0.76, 0.35, 0.75) if _joy_touch_index == -1 else Color(0.96, 0.82, 0.40, 0.96)
+	var bg_alpha := 0.42 if _joy_touch_index == -1 else 0.56
+
+	draw_circle(center, _joy_radius, Color(0.08, 0.18, 0.14, bg_alpha))
+	draw_arc(center, _joy_radius, 0.0, TAU, 36, ring_col, 3.2)
+	# Subtle directional ticks (forward/back/left/right)
+	for dir_vec in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		draw_line(center + dir_vec * (_joy_radius - 12.0), center + dir_vec * (_joy_radius - 2.0), ring_col, 2.4)
+	draw_circle(knob, 31.0, ring_col)

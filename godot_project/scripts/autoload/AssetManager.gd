@@ -148,14 +148,15 @@ func instantiate_cached_glb(asset_id: String, target_width_m: float = 0.0) -> No
 
 	var entry := _get_manifest_entry(asset_id)
 	var desired_w := target_width_m if target_width_m > 0.0 else float(entry.get("target_width_m", 0.0))
-	var wrapper := _normalize_and_optimize_template(scene, desired_w, asset_id)
+	var desired_h := float(entry.get("target_height_m", 0.0))
+	var wrapper := _normalize_and_optimize_template(scene, desired_w, desired_h, asset_id)
 	_parsed_templates[asset_id] = wrapper
 	return wrapper.duplicate() as Node3D
 
 func get_cached_bounds_size(asset_id: String) -> Vector3:
 	return _template_sizes.get(asset_id, Vector3(11.0, 5.5, 10.0))
 
-func _normalize_and_optimize_template(scene: Node3D, desired_width: float, asset_id: String) -> Node3D:
+func _normalize_and_optimize_template(scene: Node3D, desired_width: float, desired_height: float, asset_id: String) -> Node3D:
 	var wrapper := Node3D.new()
 	wrapper.name = asset_id
 	wrapper.add_child(scene)
@@ -165,12 +166,12 @@ func _normalize_and_optimize_template(scene: Node3D, desired_width: float, asset
 
 	var combined_aabb := AABB()
 	var has_bounds := false
+	var skip_shadows := asset_id in ["prop_road_stone", "prop_rock_wall", "prop_yard_grass", "prop_tree_aspen", "prop_tree_willow", "prop_tree_pink_wind"]
 	for mi in meshes:
 		if mi.mesh == null:
 			continue
-		# Mobile optimization: tiny meshes, roadside stones & perimeter rock walls skip heavy shadow passes
 		var aabb_local := mi.mesh.get_aabb()
-		if aabb_local.size.length() < 1.2 or asset_id == "prop_road_stone" or asset_id == "prop_rock_wall":
+		if skip_shadows or aabb_local.size.length() < 1.2:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var world_xf := _relative_transform(mi, wrapper)
 		var transformed := _transform_aabb(aabb_local, world_xf)
@@ -181,10 +182,13 @@ func _normalize_and_optimize_template(scene: Node3D, desired_width: float, asset
 			combined_aabb = combined_aabb.merge(transformed)
 
 	if has_bounds:
-		var max_horiz := maxf(combined_aabb.size.x, combined_aabb.size.z)
 		var scale_factor := 1.0
-		if desired_width > 0.0 and max_horiz > 0.01:
-			scale_factor = desired_width / max_horiz
+		if desired_height > 0.0 and combined_aabb.size.y > 0.01:
+			scale_factor = desired_height / combined_aabb.size.y
+		elif desired_width > 0.0:
+			var max_horiz := maxf(combined_aabb.size.x, combined_aabb.size.z)
+			if max_horiz > 0.01:
+				scale_factor = desired_width / max_horiz
 		scene.scale = Vector3.ONE * scale_factor
 
 		var scaled_min_y := combined_aabb.position.y * scale_factor
@@ -203,11 +207,21 @@ func play_embedded_animations(root_node: Node, speed_scale: float = 1.0) -> Arra
 		if anim_list.is_empty():
 			continue
 		var anim_name := anim_list[0]
+		for candidate in anim_list:
+			var low := str(candidate).to_lower()
+			if low != "reset" and not ("t-pose" in low) and not ("tpose" in low):
+				anim_name = candidate
+				break
 		var anim := ap.get_animation(anim_name)
 		if anim != null:
 			anim.loop_mode = Animation.LOOP_LINEAR
 		ap.speed_scale = speed_scale
 		ap.play(anim_name)
+	return players
+
+func find_animation_players(node: Node) -> Array[AnimationPlayer]:
+	var players: Array[AnimationPlayer] = []
+	_find_animation_players(node, players)
 	return players
 
 func _find_animation_players(node: Node, out: Array[AnimationPlayer]) -> void:

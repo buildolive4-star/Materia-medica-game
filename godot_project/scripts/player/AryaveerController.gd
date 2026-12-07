@@ -66,11 +66,15 @@ func _setup_camera_rig() -> void:
 	_camera_pivot.add_child(_spring_arm)
 
 	_camera = Camera3D.new()
-	_camera.current = true
+	_camera.current = false
 	_camera.fov = 68.0
 	_camera.near = 0.1
-	_camera.far = 220.0
+	_camera.far = 115.0
 	_spring_arm.add_child(_camera)
+
+func activate_camera() -> void:
+	if is_instance_valid(_camera):
+		_camera.current = true
 
 func _build_aryaveer_visual() -> void:
 	_visual_root = Node3D.new()

@@ -13,6 +13,7 @@ var _main_menu: Control
 var _loading_screen: Control
 var _loading_bar: ProgressBar
 var _loading_label: Label
+var _loading_detail: Label
 var _hud_root: Control
 var _hp_bar: ProgressBar
 var _xp_bar: ProgressBar
@@ -109,6 +110,14 @@ func show_loading(text_val: String, progress: float) -> void:
 	_hud_root.visible = false
 	_loading_label.text = text_val
 	_loading_bar.value = progress * 100.0
+
+func set_loading_detail(detail_text: String) -> void:
+	if is_instance_valid(_loading_detail):
+		_loading_detail.text = detail_text
+
+func show_pause_menu() -> void:
+	if _hud_root.visible:
+		_pause_modal.visible = true
 
 func show_gameplay_hud() -> void:
 	_main_menu.visible = false
@@ -429,6 +438,14 @@ func _build_loading_screen() -> void:
 	_loading_bar = ProgressBar.new()
 	_loading_bar.custom_minimum_size = Vector2(0, 30)
 	vb.add_child(_loading_bar)
+
+	_loading_detail = Label.new()
+	_loading_detail.text = "Initializing..."
+	_loading_detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_loading_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_loading_detail.add_theme_font_size_override("font_size", 14)
+	_loading_detail.modulate = Color(0.76, 0.85, 0.94, 0.85)
+	vb.add_child(_loading_detail)
 
 func _build_main_menu() -> void:
 	_main_menu = ColorRect.new()

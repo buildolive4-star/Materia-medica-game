@@ -4,7 +4,7 @@ const LOCAL_MANIFEST_PATH := "res://manifest/zone_01_manifest.json"
 const CACHE_DIR := "user://assets_cache"
 const CACHE_INDEX_PATH := "user://assets_cache/index.json"
 const MAX_CONCURRENT_DOWNLOADS := 4
-const MAX_MOBILE_TEX_DIM := 512
+const MAX_MOBILE_TEX_DIM := 384
 
 signal manifest_ready(asset_count: int)
 signal download_progress(ready_count: int, total_remote: int, asset_id: String)
@@ -132,7 +132,7 @@ func _start_next_download(session_id: int) -> void:
 
 	_active_downloads += 1
 	var req := HTTPRequest.new()
-	req.use_threads = true
+	req.use_threads = false
 	req.timeout = 18.0
 	add_child(req)
 	req.download_file = local_path

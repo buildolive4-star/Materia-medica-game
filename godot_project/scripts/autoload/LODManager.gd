@@ -21,7 +21,11 @@ func _process(delta: float) -> void:
 	if _check_timer < 0.25:
 		return
 	_check_timer = 0.0
+	force_update_now()
 
+func force_update_now() -> void:
+	if _player_node == null or not is_instance_valid(_player_node):
+		return
 	var p_pos := _player_node.global_position
 	var scale_factor := 0.7 if QualityManager.current_preset == "low" else 1.0
 	for i in range(_tracked.size() - 1, -1, -1):

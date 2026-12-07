@@ -36,25 +36,40 @@ func _build_world_async() -> void:
 	if not is_inside_tree():
 		return
 
-	build_progress.emit("Placing Village Houses & Temple...", 0.92)
+	build_progress.emit("Placing Village Houses & Temple...", 0.91)
 	_build_landmarks_and_houses()
 	await get_tree().process_frame
 	if not is_inside_tree():
 		return
 
-	build_progress.emit("Planting Trees & Animated Fields...", 0.96)
+	build_progress.emit("Planting Trees & Animated Fields...", 0.94)
 	_build_trees_rocks_lamps()
 	_build_animated_yard_grass()
-	_build_mission_triggers()
 	await get_tree().process_frame
 	if not is_inside_tree():
 		return
 
-	build_progress.emit("Awakening Villagers & Hero...", 0.99)
+	build_progress.emit("Placing NPCs & Village Quests...", 0.96)
+	_build_mission_triggers()
 	_build_npcs()
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+
+	build_progress.emit("Spawning Hero Character...", 0.98)
 	_spawn_aryaveer()
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+
+	build_progress.emit("Preparing Cow Cart & Ambience...", 0.99)
 	_build_carts_and_cows()
 	AudioManager.start_village_ambience()
+	LODManager.force_update_now()
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+
 	build_done = true
 	world_build_completed.emit()
 
@@ -95,8 +110,8 @@ func _build_environment() -> void:
 	sun.light_color = Color(1.0, 0.94, 0.80)
 	sun.light_energy = 1.45
 	sun.rotation_degrees = Vector3(-42.0, 32.0, 0.0)
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 75.0
+	sun.shadow_enabled = (QualityManager.current_preset == "high")
+	sun.directional_shadow_max_distance = 55.0
 	add_child(sun)
 
 	var fill := DirectionalLight3D.new()
@@ -473,10 +488,10 @@ func _build_structure(pos: Vector3, size: Vector3, title: String, asset_id: Stri
 	_add_world_label(pos + Vector3(0, label_height, 0), title)
 
 func _build_trees_rocks_lamps() -> void:
-	# 24 Scenic Village Trees using Aspen, Willow, and Animated Pink Wind GLBs
+	# 16 Scenic Village Trees using Aspen, Willow, and Animated Pink Wind GLBs
 	var tree_placements := [
-		{"pos": Vector3(-9.5, 0, 50), "id": "prop_tree_pink_wind", "rot": 15.0, "scale": 1.05},
-		{"pos": Vector3(9.5, 0, 50), "id": "prop_tree_aspen", "rot": 40.0, "scale": 1.0},
+		{"pos": Vector3(-9.5, 0, 48), "id": "prop_tree_pink_wind", "rot": 15.0, "scale": 1.05},
+		{"pos": Vector3(9.5, 0, 48), "id": "prop_tree_aspen", "rot": 40.0, "scale": 1.0},
 		{"pos": Vector3(-9.5, 0, 29), "id": "prop_tree_willow", "rot": -30.0, "scale": 1.0},
 		{"pos": Vector3(9.5, 0, 29), "id": "prop_tree_pink_wind", "rot": 110.0, "scale": 0.96},
 		{"pos": Vector3(-10.5, 0, 11), "id": "prop_tree_aspen", "rot": 75.0, "scale": 1.05},
@@ -488,17 +503,9 @@ func _build_trees_rocks_lamps() -> void:
 		{"pos": Vector3(-28, 0, -33), "id": "prop_tree_willow", "rot": 60.0, "scale": 1.08},
 		{"pos": Vector3(-16, 0, -55), "id": "prop_tree_pink_wind", "rot": 145.0, "scale": 1.05},
 		{"pos": Vector3(13, 0, -57), "id": "prop_tree_aspen", "rot": -40.0, "scale": 1.05},
-		{"pos": Vector3(-45, 0, -36), "id": "prop_tree_aspen", "rot": 90.0, "scale": 1.1},
-		{"pos": Vector3(-58, 0, -10), "id": "prop_tree_pink_wind", "rot": 180.0, "scale": 1.05},
-		{"pos": Vector3(-56, 0, 26), "id": "prop_tree_willow", "rot": -75.0, "scale": 1.08},
-		{"pos": Vector3(-40, 0, 48), "id": "prop_tree_aspen", "rot": 20.0, "scale": 1.05},
-		{"pos": Vector3(-28, 0, 56), "id": "prop_tree_pink_wind", "rot": 240.0, "scale": 1.0},
-		{"pos": Vector3(32, 0, 54), "id": "prop_tree_willow", "rot": 35.0, "scale": 1.05},
-		{"pos": Vector3(48, 0, 44), "id": "prop_tree_pink_wind", "rot": -95.0, "scale": 1.08},
-		{"pos": Vector3(58, 0, 12), "id": "prop_tree_aspen", "rot": 160.0, "scale": 1.1},
-		{"pos": Vector3(58, 0, -6), "id": "prop_tree_willow", "rot": -20.0, "scale": 1.05},
-		{"pos": Vector3(34, 0, -36), "id": "prop_tree_pink_wind", "rot": 50.0, "scale": 1.0},
-		{"pos": Vector3(56, 0, -54), "id": "prop_tree_aspen", "rot": 210.0, "scale": 1.12}
+		{"pos": Vector3(-42, 0, 36), "id": "prop_tree_aspen", "rot": 20.0, "scale": 1.05},
+		{"pos": Vector3(44, 0, 40), "id": "prop_tree_willow", "rot": 35.0, "scale": 1.05},
+		{"pos": Vector3(46, 0, -34), "id": "prop_tree_aspen", "rot": 160.0, "scale": 1.1}
 	]
 	for idx in range(tree_placements.size()):
 		var td: Dictionary = tree_placements[idx]
@@ -507,7 +514,7 @@ func _build_trees_rocks_lamps() -> void:
 		tree.rotation_degrees.y = td["rot"]
 		tree.scale = Vector3.ONE * float(td["scale"])
 		add_child(tree)
-		LODManager.register_lod_node(tree, 100.0, true)
+		LODManager.register_lod_node(tree, 68.0, true)
 
 		var glb_tree := AssetManager.instantiate_cached_glb(str(td["id"]))
 		if glb_tree != null:
@@ -599,7 +606,7 @@ func _build_trees_rocks_lamps() -> void:
 		post.add_child(lantern_glass)
 
 func _build_animated_yard_grass() -> void:
-	# 20 lush Animated Yard Grass patches placed across meadows & temple/pond banks with LOD animation culling
+	# 12 lush Animated Yard Grass patches placed across meadows & temple/pond banks with LOD animation culling
 	var occupied_centers := [
 		Vector2(0, -44), Vector2(-17, -43), Vector2(-28, -14), Vector2(30, 8), Vector2(24, -24),
 		Vector2(-18, 40), Vector2(18, 40), Vector2(-19, 18), Vector2(19, 18),
@@ -611,10 +618,10 @@ func _build_animated_yard_grass() -> void:
 	rng.seed = 404
 	var placed := 0
 	var tries := 0
-	while placed < 20 and tries < 320:
+	while placed < 12 and tries < 260:
 		tries += 1
-		var gx := rng.randf_range(-60.0, 60.0)
-		var gz := rng.randf_range(-58.0, 58.0)
+		var gx := rng.randf_range(-52.0, 52.0)
+		var gz := rng.randf_range(-52.0, 52.0)
 		if abs(gx) < 5.0 or (abs(gz + 6.0) < 4.5 and abs(gx) < 44.0) or (abs(gx) < 10.5 and abs(gz) < 10.5):
 			continue
 		var too_close := false
@@ -631,11 +638,11 @@ func _build_animated_yard_grass() -> void:
 			break
 		grass_node.position = Vector3(gx, 0.0, gz)
 		grass_node.rotation_degrees.y = rng.randf_range(0.0, 360.0)
-		var gs := rng.randf_range(1.05, 1.48)
+		var gs := rng.randf_range(1.15, 1.55)
 		grass_node.scale = Vector3(gs, gs * rng.randf_range(0.95, 1.25), gs)
 		add_child(grass_node)
 		AssetManager.play_embedded_animations(grass_node, rng.randf_range(0.85, 1.20))
-		LODManager.register_lod_node(grass_node, 45.0, true)
+		LODManager.register_lod_node(grass_node, 36.0, true)
 		placed += 1
 
 func _build_mission_triggers() -> void:
@@ -853,15 +860,15 @@ func _build_rock_boundary_walls() -> void:
 		cs.shape = bs
 		sb.add_child(cs)
 
-	var sample := AssetManager.instantiate_cached_glb("prop_rock_wall", 10.5)
+	var sample := AssetManager.instantiate_cached_glb("prop_rock_wall", 12.0)
 	var has_glb := sample != null
 	var base_rot := 0.0
-	var step_len := 8.8
+	var step_len := 10.5
 	if has_glb:
 		var bounds := AssetManager.get_cached_bounds_size("prop_rock_wall")
 		if bounds.z > bounds.x:
 			base_rot = 90.0
-		step_len = clampf(maxf(bounds.x, bounds.z) * 0.84, 7.2, 10.2)
+		step_len = clampf(maxf(bounds.x, bounds.z) * 0.88, 9.2, 12.0)
 		sample.queue_free()
 
 	var rng := RandomNumberGenerator.new()
@@ -888,10 +895,10 @@ func _spawn_wall_line(start_pos: Vector3, end_pos: Vector3, step_len: float, wal
 		seg.position = pos
 		var flip := 180.0 if (i % 2 == 1) else 0.0
 		seg.rotation_degrees.y = wall_rot_deg + flip + rng.randf_range(-4.0, 4.0)
-		var sc := rng.randf_range(0.94, 1.08)
+		var sc := rng.randf_range(0.95, 1.08)
 		seg.scale = Vector3(sc, rng.randf_range(0.92, 1.15), sc)
 		add_child(seg)
-		LODManager.register_lod_node(seg, 115.0)
+		LODManager.register_lod_node(seg, 82.0)
 
 		if has_glb:
 			var model := AssetManager.instantiate_cached_glb("prop_rock_wall", 10.5)

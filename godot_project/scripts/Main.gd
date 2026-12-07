@@ -70,9 +70,12 @@ func _on_start_game() -> void:
 	_world.status_toast.connect(func(msg): _hud.show_toast(msg))
 	add_child(_world)
 
-	await _world.world_build_completed
-	if not is_inside_tree():
-		return
+	var build_wait := 0.0
+	while not _world.build_done and build_wait < 20.0:
+		await get_tree().create_timer(0.05).timeout
+		build_wait += 0.05
+		if not is_inside_tree():
+			return
 
 	var player = _world.player
 	if player != null:

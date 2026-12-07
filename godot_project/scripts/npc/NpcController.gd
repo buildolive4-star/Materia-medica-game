@@ -1,12 +1,12 @@
 extends Node3D
 
-signal dialogue_requested(npc_name: String, role: String, lines: Array[String], callback: Callable)
+signal dialogue_requested(npc_name: String, role: String, lines: Array, callback: Callable)
 
 var npc_id: String = ""
 var npc_name: String = "Villager"
 var npc_role: String = "Guide"
 var robe_color: Color = Color(0.85, 0.55, 0.2)
-var dialogue_lines: Array[String] = []
+var dialogue_lines: Array = []
 var mission_task_on_talk: String = ""
 
 var _visual_anchor: Node3D
@@ -17,7 +17,7 @@ func setup_npc(
 	p_name: String,
 	p_role: String,
 	p_color: Color,
-	p_lines: Array[String],
+	p_lines: Array,
 	p_task_id: String = ""
 ) -> void:
 	npc_id = p_id

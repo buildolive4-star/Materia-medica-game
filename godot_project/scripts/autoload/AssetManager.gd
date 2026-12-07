@@ -288,7 +288,7 @@ func _optimize_mesh_textures(mi: MeshInstance3D, seen: Dictionary) -> void:
 				continue
 			seen[rid_key] = true
 			var img := itex.get_image()
-			if img == null:
+			if img == null or img.is_empty() or img.is_compressed():
 				continue
 			var w := img.get_width()
 			var h := img.get_height()

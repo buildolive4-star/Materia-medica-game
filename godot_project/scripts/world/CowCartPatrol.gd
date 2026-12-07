@@ -48,7 +48,7 @@ func _build_cow_and_cart() -> void:
 		else:
 			cow_model.rotation_degrees.y = 180.0
 		_cow_pivot.add_child(cow_model)
-		_cow_anim_players = _play_preferred_loops(cow_model, ["walk", "run", "move", "trot", "anim"], 1.25)
+		_cow_anim_players = _play_preferred_loops(cow_model, PackedStringArray(["walk", "run", "move", "trot", "anim"]), 1.25)
 		for ap in _cow_anim_players:
 			for cname in ap.get_animation_list():
 				var low := str(cname).to_lower()
@@ -71,7 +71,7 @@ func _build_cow_and_cart() -> void:
 		else:
 			cart_model.rotation_degrees.y = 180.0
 		_cart_pivot.add_child(cart_model)
-		_cart_anim_players = _play_preferred_loops(cart_model, ["wheel", "roll", "move", "walk", "cart", "anim"], 1.15)
+		_cart_anim_players = _play_preferred_loops(cart_model, PackedStringArray(["wheel", "roll", "move", "walk", "cart", "anim"]), 1.15)
 	else:
 		_build_fallback_cart(_cart_pivot)
 
@@ -105,7 +105,7 @@ func _build_cow_and_cart() -> void:
 	lbl.outline_size = 5
 	add_child(lbl)
 
-func _play_preferred_loops(root_node: Node, keywords: Array[String], speed: float) -> Array[AnimationPlayer]:
+func _play_preferred_loops(root_node: Node, keywords: PackedStringArray, speed: float) -> Array[AnimationPlayer]:
 	var players := AssetManager.find_animation_players(root_node)
 	for ap in players:
 		var anim_list := ap.get_animation_list()

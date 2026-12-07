@@ -27,7 +27,7 @@ var _toast_timer: float = 0.0
 var _dialogue_panel: PanelContainer
 var _dlg_speaker: Label
 var _dlg_text: Label
-var _dlg_lines: Array[String] = []
+var _dlg_lines: Array = []
 var _dlg_idx: int = 0
 var _dlg_done_cb: Callable
 
@@ -121,12 +121,12 @@ func show_toast(msg: String) -> void:
 	_toast_label.visible = true
 	_toast_timer = 3.2
 
-func show_dialogue(npc_name: String, role: String, lines: Array[String], on_done: Callable) -> void:
+func show_dialogue(npc_name: String, role: String, lines: Array, on_done: Callable) -> void:
 	_dlg_lines = lines
 	_dlg_idx = 0
 	_dlg_done_cb = on_done
 	_dlg_speaker.text = "%s · %s" % [npc_name, role]
-	_dlg_text.text = _dlg_lines[0] if not _dlg_lines.is_empty() else "..."
+	_dlg_text.text = str(_dlg_lines[0]) if not _dlg_lines.is_empty() else "..."
 	_dialogue_panel.visible = true
 	mobile_controls.visible = false
 

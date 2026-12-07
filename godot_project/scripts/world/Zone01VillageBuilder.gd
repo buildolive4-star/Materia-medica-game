@@ -1,6 +1,6 @@
 extends Node3D
 
-signal dialogue_triggered(npc_name: String, role: String, lines: Array[String], callback: Callable)
+signal dialogue_triggered(npc_name: String, role: String, lines: Array, callback: Callable)
 signal status_toast(message: String)
 signal build_progress(message: String, progress: float)
 signal world_build_completed
@@ -11,6 +11,7 @@ const PbrLib = preload("res://scripts/materials/ProceduralPbrLibrary.gd")
 const CowCartScript = preload("res://scripts/world/CowCartPatrol.gd")
 
 var player: CharacterBody3D
+var build_done: bool = false
 var _scroll_node: Node3D
 var _mat_stone: StandardMaterial3D
 var _mat_gold: StandardMaterial3D
@@ -54,6 +55,7 @@ func _build_world_async() -> void:
 	_spawn_aryaveer()
 	_build_carts_and_cows()
 	AudioManager.start_village_ambience()
+	build_done = true
 	world_build_completed.emit()
 
 func _init_materials() -> void:
@@ -727,7 +729,7 @@ func _build_npcs() -> void:
 		]
 	)
 
-func _spawn_npc(id: String, p_name: String, role: String, pos: Vector3, col: Color, lines: Array[String], task_id: String = "") -> void:
+func _spawn_npc(id: String, p_name: String, role: String, pos: Vector3, col: Color, lines: Array, task_id: String = "") -> void:
 	var npc := NpcScript.new()
 	npc.position = pos
 	npc.setup_npc(id, p_name, role, col, lines, task_id)

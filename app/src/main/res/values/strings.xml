@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Materia Medica</string>
+    <string name="hero_banner_desc">Ancient Indian fantasy village at golden dusk with aconitum blossoms</string>
+    <string name="subtitle_zone_01">Level 01 · Chapter 01 · Zone 01: Ancient Village</string>
+    <string name="tab_overview">Village</string>
+    <string name="tab_knowledge">Knowledge</string>
+    <string name="tab_pipeline">Pipeline</string>
+    <string name="mission_title">Mission 01: The Awakening</string>
+    <string name="mission_desc">Explore the Ancient Village, meet Rishi Vedant, recover the first Knowledge Scroll of Aconitum Napellus, and discover the Ancient Temple.</string>
+    <string name="disclaimer_title">Educational &amp; Historical Context Only</string>
+    <string name="disclaimer_body">Botanical and historical materia medica references are presented strictly for educational adventure storytelling, not as established medical evidence or treatment advice.</string>
+    <string name="godot_ready_banner">Godot 4.3 Project + GitHub APK Builder Ready in /godot_project</string>
+</resources>

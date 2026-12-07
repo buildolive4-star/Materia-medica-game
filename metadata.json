@@ -1,0 +1,6 @@
+{
+  "name": "Materia Medica",
+  "description": "Materia Medica: The Legend of Remedies – Level 01 Ancient Village (Godot 4.3 + Firebase + Cloudinary)",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,113 @@
+{
+  "zone_id": "LEVEL_01_CHAPTER_01_ZONE_01_VILLAGE",
+  "manifest_version": 1,
+  "cloudinary_base_folder": "MATERIA_MEDICA/LEVEL_01/CHAPTER_01/ZONE_01",
+  "assets": [
+    {
+      "id": "aryaveer_hero",
+      "category": "CHARACTERS",
+      "target_node": "AryaveerVisual",
+      "version": 1,
+      "url": "",
+      "notes": "Paste Cloudinary .glb direct secure_url here"
+    },
+    {
+      "id": "npc_rishi_vedant",
+      "category": "CHARACTERS",
+      "target_node": "NpcRishiAnchor",
+      "version": 1,
+      "url": ""
+    },
+    {
+      "id": "npc_maharaj_rudrasen",
+      "category": "CHARACTERS",
+      "target_node": "NpcRudrasenAnchor",
+      "version": 1,
+      "url": ""
+    },
+    {
+      "id": "npc_chandrapal",
+      "category": "CHARACTERS",
+      "target_node": "NpcChandrapalAnchor",
+      "version": 1,
+      "url": ""
+    },
+    {
+      "id": "npc_village_guard",
+      "category": "CHARACTERS",
+      "target_node": "NpcGuardAnchor",
+      "version": 1,
+      "url": ""
+    },
+    {
+      "id": "building_ancient_temple",
+      "category": "BUILDINGS",
+      "target_node": "TempleAnchor",
+      "version": 1,
+      "url": ""
+    },
+    {
+      "id": "building_rishi_ashram",
+      "category": "BUILDINGS",
+      "target_node": "AshramAnchor",
+      "version": 1,
+      "url": ""
+    },
+    {
+      "id": "building_knowledge_house",
+      "category": "BUILDINGS",
+      "target_node": "KnowledgeHouseAnchor",
+      "version": 1,
+      "url": ""
+    },
+    {
+      "id": "building_village_market",
+      "category": "BUILDINGS",
+      "target_node": "MarketAnchor",
+      "version": 1,
+      "url": ""
+    },
+    {
+      "id": "building_village_gate",
+      "category": "BUILDINGS",
+      "target_node": "MainGateAnchor",
+      "version": 1,
+      "url": ""
+    },
+    {
+      "id": "building_house_variant_a",
+      "category": "BUILDINGS",
+      "target_node": "HouseAnchor",
+      "version": 1,
+      "url": ""
+    },
+    {
+      "id": "prop_banyan_tree",
+      "category": "TREES",
+      "target_node": "TreeAnchor",
+      "version": 1,
+      "url": ""
+    },
+    {
+      "id": "prop_temple_lamp",
+      "category": "PROPS",
+      "target_node": "LampAnchor",
+      "version": 1,
+      "url": ""
+    },
+    {
+      "id": "prop_stone_pillar",
+      "category": "PROPS",
+      "target_node": "PillarAnchor",
+      "version": 1,
+      "url": ""
+    },
+    {
+      "id": "prop_knowledge_scroll",
+      "category": "PROPS",
+      "target_node": "ScrollAnchor",
+      "version": 1,
+      "url": ""
+    }
+  ]
+}
